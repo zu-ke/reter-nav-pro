@@ -1,9 +1,6 @@
 services:
   reter-nav:
-    image: ${DOCKERHUB_USERNAME:-local}/reter-nav-pro:${IMAGE_TAG:-latest}
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: zukedog/reter-nav-pro:${IMAGE_TAG:-latest}
     container_name: reter-nav-pro
     restart: unless-stopped
     environment:

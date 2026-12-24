@@ -43,36 +43,50 @@ npm.cmd start
 
 > **升级后意外看到「设置管理员密码」时，请先停止服务。** 核对当前项目路径、`STARSHIP_DATA` 和原有数据库所在目录。确认前不要创建新管理员或覆盖原文件。
 
-### 使用 Docker 部署
+### 使用 Docker Compose 部署
 
-Docker 部署会把网页、后端和 SQLite 放在同一个容器中。SQLite、管理员账号、品牌和 AI 配置保存在命名卷 `reter-nav-data`。首次访问时设置管理员密码，密码只保存在该实例的数据卷中。请不要将 `.env`、数据库或密钥提交到 Git。
+在项目根目录保存以下 `docker-compose.yml`，并根据需要调整端口和允许访问的主机名。数据保存在 Docker 命名卷 `reter-nav-data` 中。
 
-需要已安装 Docker Engine 与 Docker Compose v2。在项目根目录创建 `.env` 文件，填入浏览器访问站点时使用的主机名或 IP 和端口。这里不要放 API 密钥或管理员密码。
+```yaml
+services:
+  reter-nav:
+    image: zukedog/reter-nav-pro:${IMAGE_TAG:-latest}
+    container_name: reter-nav-pro
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      STARSHIP_BIND_HOST: 0.0.0.0
+      STARSHIP_DATA: /data
+      STARSHIP_ALLOWED_HOST: ${STARSHIP_ALLOWED_HOST:-localhost:18080}
+    ports:
+      - "${HOST_PORT:-18080}:3000"
+    volumes:
+      - reter-nav-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
-```dotenv
-DOCKERHUB_USERNAME=你的DockerHub用户名
-HOST_PORT=18080
-STARSHIP_ALLOWED_HOST=localhost:18080
-IMAGE_TAG=latest
+volumes:
+  reter-nav-data:
 ```
 
-部署到公网时，将 `STARSHIP_ALLOWED_HOST` 改成用户浏览器实际访问的 `公网IP:18080` 或域名与端口。然后构建并启动：
-
-```bash
-docker compose up -d --build
-docker compose ps
-docker compose logs -f reter-nav
-```
-
-访问 `http://localhost:18080/`，或替换为服务器地址。健康检查地址为 `/api/health`。停止服务但保留数据可运行 `docker compose down`。**移除数据卷会删除管理员、导航和加密的 AI 配置**，除非明确要重置实例，否则不要使用 `docker compose down -v`。
-
-更新到 Docker Hub 已发布的镜像时，在 `.env` 中填入 `DOCKERHUB_USERNAME`，再把 `IMAGE_TAG` 设为 `latest` 或指定发布标签，最后执行：
+复制 `.env.example` 为 `.env`，按访问地址调整端口和主机名。首次打开站点时设置管理员密码。
 
 ```bash
 docker compose pull
 docker compose up -d
+docker compose ps
 ```
 
+打开 `http://localhost:18080/`。服务器部署时，将 `STARSHIP_ALLOWED_HOST` 改成浏览器使用的 `主机名或IP:端口`。查看日志运行 `docker compose logs -f reter-nav`，停止服务运行 `docker compose down`。命名卷会保留站点数据。
 #### GitHub Actions 发布到 Docker Hub
 
 仓库工作流 `.github/workflows/docker-publish.yml` 会在 `main` 分支推送、推送 `v*` 标签或手动触发时构建并推送镜像。镜像路径为 `docker.io/<Docker Hub 用户名>/reter-nav-pro`，默认分支会更新 `latest` 标签，Git 标签会生成对应版本标签，同时保留提交 SHA 标签。
