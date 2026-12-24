@@ -1,0 +1,13 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" fill="none">
+  <defs>
+    <linearGradient id="beam" x1="7" y1="29" x2="37" y2="9" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#619eff"/><stop offset=".74" stop-color="#e4f6ff"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="19" y1="28" x2="29" y2="39" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e8f5ff"/><stop offset="1" stop-color="#5e9aff"/>
+    </linearGradient>
+  </defs>
+  <path d="M4 28 31 5c1-.85 2.7-.15 2.49 1.29L28.3 36.3c-.24 1.4-1.85 1.92-2.85.91l-6.95-7.03 9.16-15.02-14.9 14.11-7.94 1.24C3.28 30.75 2.76 29 4 28Z" fill="url(#beam)"/>
+  <path d="M18.5 30.18 27.66 15.16 28.3 36.3c-.24 1.4-1.85 1.92-2.85.91Z" fill="url(#shade)"/>
+  <path d="M12.76 29.27 27.66 15.16 15 34.38c-.57.76-1.42.48-1.56-.34Z" fill="#568aff"/>
+</svg>

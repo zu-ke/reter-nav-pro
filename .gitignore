@@ -1,0 +1,17 @@
+node_modules/
+dist/
+data/
+backups/
+release/
+.cache/
+.env*
+!.env.example
+*.sqlite*
+*.pem
+.secrets/
+*.log
+coverage/
+*.tsbuildinfo
+focused-final.png
+Thumbs.db
+.DS_Store

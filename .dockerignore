@@ -1,0 +1,15 @@
+node_modules
+data
+backups
+dist
+release
+.cache
+.git
+.env
+.env.*
+*.sqlite*
+*.pem
+.secrets
+*.log
+focused-final.png
+tests

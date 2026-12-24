@@ -1,0 +1,353 @@
+/* Tables and forms share the same breakpoints as the workspace. */
+@media (max-width: 1320px) {
+  .table-wrap td, .table-wrap th { padding-inline: 14px; }
+}
+@media (max-width: 1180px) {
+  .links-table tr > :nth-child(4) { display:none; }
+  .manage .toolbar .text-filter { flex: 1; min-width: 155px; }
+}
+@media (max-width: 900px) {
+  .tabs { gap:20px; }
+  .settings-box { padding:22px; }
+  .manage .toolbar .text-filter { flex-basis:240px; }
+  .table-wrap td,.table-wrap th { padding-inline:12px; font-size:13px; }
+}
+@media (max-width: 680px) {
+  .page-heading {
+    min-height: 34px;
+    margin: 4px 0 16px;
+  }
+  .page-heading h1 {
+    font-size: 20px;
+    gap: 8px;
+  }
+  .page-heading h1 svg {
+    width: 21px;
+    height: 21px;
+  }
+  .toolbar {
+    gap: 9px;
+  }
+  .collection .toolbar {
+    margin-bottom: 15px;
+  }
+  .collection .text-filter {
+    flex: 1;
+    min-width: 130px;
+  }
+  .collection .spacer,
+  .manage .spacer {
+    display: none;
+  }
+  .collection .select {
+    min-width: 96px;
+  }
+  .toolbar .select select {
+    font-size: 13px;
+    padding: 0 26px 0 10px;
+  }
+  .toolbar .select svg {
+    right: 8px;
+  }
+  .modal-backdrop {
+    padding: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal {
+    --pad: 19px;
+    max-height: calc(100dvh - 24px);
+    border-radius: 18px;
+  }
+  .modal-head {
+    padding-top: 18px;
+    padding-bottom: 14px;
+  }
+  .modal-head h2 {
+    font-size: 18px;
+  }
+  .modal-body {
+    padding-bottom: 18px;
+  }
+  .form-stack {
+    gap: 14px;
+  }
+  .form-split {
+    gap: 10px;
+  }
+  .actions {
+    padding-block: 14px;
+    gap: 9px;
+  }
+  .actions .btn {
+    padding-inline: 13px;
+    min-width: 65px;
+  }
+  .selected-apps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .site-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    padding-right: 0;
+  }
+  .site-picker button {
+    padding: 0 7px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .category-icon-options {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .category-icon-options button {
+    aspect-ratio: auto;
+    height: 46px;
+  }
+  .color-options {
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  .color-options button {
+    width: 21px;
+    height: 21px;
+  }
+  .toast {
+    top: 14px;
+    font-size: 13px;
+  }
+  .back-top {
+    right: 17px;
+    bottom: 17px;
+  }
+  .tabs {
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .tabs a {
+    font-size: 14px;
+    padding: 2px 0 11px;
+  }
+  .table-title {
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 15px;
+  }
+  .table-title p {
+    font-size: 13px;
+  }
+  .table-title .text-filter {
+    width: 100%;
+  }
+  .manage .toolbar .text-filter {
+    flex-basis: 100%;
+  }
+  .manage .toolbar .select {
+    min-width: 90px;
+    max-width: calc(50% - 5px);
+  }
+  .manage .toolbar .btn {
+    font-size: 13px;
+    padding-inline: 10px;
+    min-height: 36px;
+  }
+  .manage .toolbar .btn:last-child {
+    padding-inline: 12px;
+  }
+  .category-cell,
+  .links-table tr > :nth-child(2) {
+    display: none;
+  }
+  .table-wrap td,
+  .table-wrap th {
+    padding: 11px 9px;
+  }
+  .table-actions {
+    gap: 2px;
+  }
+  .links-table td:nth-child(3),
+  .links-table th:nth-child(3) {
+    padding-inline: 1px;
+  }
+  .cell-site {
+    gap: 8px;
+  }
+  .cell-site > span:last-child {
+    max-width: clamp(84px, 28vw, 170px);
+  }
+  .cell-site b {
+    font-size: 13px;
+  }
+  .cell-site small {
+    font-size: 11px;
+  }
+  .cell-site .site-icon {
+    --logo: 26px;
+  }
+  .category-name {
+    gap: 7px;
+    font-size: 13px;
+  }
+  .categories-table .category-name {
+    max-width: 125px;
+  }
+  .tag {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+  .notice-list article {
+    padding: 17px 14px;
+    gap: 10px;
+  }
+  .notice-list p {
+    font-size: 13px;
+  }
+  .info-box {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 17px;
+  }
+  .info-box .btn {
+    margin: 2px 0 0;
+  }
+  .info-box > svg {
+    display: none;
+  }
+  .members-table tr > :nth-child(3) {
+    display: none;
+  }
+  .settings-box {
+    padding: 17px;
+  }
+  .settings-box .form-split {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+  .avatar-options {
+    gap: 7px;
+    margin: 15px 0 18px;
+  }
+  .avatar-options .avatar {
+    width: 30px !important;
+    height: 30px !important;
+    font-size: 14px !important;
+  }
+  .setting-item {
+    font-size: 13px;
+  }
+  .segmented {
+    padding: 3px;
+    gap: 2px;
+  }
+  .segmented button {
+    gap: 4px;
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .segmented svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-width: 530px) {
+  .collection .select {
+    min-width: 0;
+  }
+  .collection .text-filter {
+    min-width: 120px;
+    padding-inline: 9px;
+  }
+  .manage .toolbar .select,
+  .manage .toolbar .btn {
+    flex: 1 0 calc(50% - 5px);
+  }
+  .manage .toolbar .select:only-of-type {
+    max-width: none;
+  }
+  .collection .text-filter input {
+    font-size: 13px;
+  }
+  .log-table :is(th, td) {
+    min-width: 75px;
+    font-size: 12px;
+    white-space: normal;
+  }
+  .log-table tr > :first-child {
+    min-width: 96px;
+  }
+  .log-table tr > :last-child {
+    min-width: 120px;
+  }
+  .members-table tr > :nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 86px;
+  }
+  .members-table .category-name {
+    max-width: 80px;
+  }
+  .members-table .table-actions {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .members-table .table-actions button {
+    padding: 1px 2px;
+    font-size: 12px;
+  }
+  .auth-card {
+    padding: 30px 24px;
+  }
+  .auth-card .brand {
+    margin-bottom: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .view-switch {
+    gap: 0;
+  }
+  .collection .toolbar {
+    gap: 5px;
+  }
+  .view-switch .icon-btn {
+    width: 28px;
+  }
+  .modal {
+    --pad: 15px;
+  }
+  .icon-setup {
+    gap: 12px;
+  }
+  .color-options {
+    gap: 7px;
+  }
+  .color-options button {
+    width: 19px;
+    height: 19px;
+  }
+  .modal .push .text-button {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .modal .actions {
+    gap: 6px;
+  }
+  .modal .actions .btn {
+    min-width: 55px;
+    padding-inline: 10px;
+  }
+  .table-wrap tr > :nth-child(3) {
+    font-size: 12px;
+  }
+  .table-actions .icon-btn {
+    width: 26px;
+  }
+  .categories-table tr > :nth-child(2) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

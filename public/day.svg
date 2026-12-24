@@ -1,0 +1,16 @@
+<svg viewBox="0 0 52 46" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="sun" cx=".28" cy=".2" r=".95">
+      <stop stop-color="#fff79b"/><stop offset=".43" stop-color="#ffda54"/><stop offset="1" stop-color="#ff9d16"/>
+    </radialGradient>
+    <linearGradient id="cloud" x1=".3" x2=".5" y2="1">
+      <stop stop-color="#fff"/><stop offset=".45" stop-color="#fffdff"/><stop offset="1" stop-color="#c1d9ff"/>
+    </linearGradient>
+    <filter id="sh" x="-35%" y="-50%" width="170%" height="200%"><feDropShadow dx=".8" dy="2.1" stdDeviation="1.7" flood-color="#8982b9" flood-opacity=".28"/></filter>
+  </defs>
+  <g stroke="#ffb02e" stroke-width="3.1" stroke-linecap="round" fill="none">
+    <path d="M22 3v3.7M22 36v3M4 21h3.7M36 21h4M9 8l2.8 2.8M32 31l3 3m0-26-2.8 2.8M12 31l-3 3"/>
+  </g>
+  <circle cx="22" cy="21" r="11.8" fill="url(#sun)" filter="url(#sh)"/>
+  <path d="M21 39a6.6 6.6 0 0 1-.2-13.2q.9-10.3 10.1-10.3 8 .1 9.5 8.6A7.5 7.5 0 1 1 42 39Z" fill="url(#cloud)" filter="url(#sh)"/>
+</svg>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 230" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="sky" x2=".95" y2=".2">
+      <stop stop-color="#b9c9ff"/><stop offset=".27" stop-color="#d6dcff"/><stop offset=".58" stop-color="#e4dcff"/><stop offset=".78" stop-color="#dcd1ff"/><stop offset="1" stop-color="#b8b2ff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".49" cy="1.03" r=".67" gradientTransform="translate(0 -.52) scale(1 1.54)">
+      <stop stop-color="#fff5ec"/><stop offset=".45" stop-color="#fff4fa" stop-opacity=".85"/><stop offset="1" stop-color="#e4e6ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pink" cx=".82" cy=".79" r=".32">
+      <stop stop-color="#ffe2f2"/><stop offset="1" stop-color="#ffe0ef" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mist" cx=".15" cy=".69" r=".3">
+      <stop stop-color="#eaf7ff"/><stop offset="1" stop-color="#e4ecff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mount" x1="0" x2="1" y1="0" y2=".4">
+      <stop stop-color="#9fafff"/><stop offset=".72" stop-color="#c1cfff"/><stop offset="1" stop-color="#e1dcff"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1="0" x2="1" y1=".2" y2=".85">
+      <stop stop-color="#9097fb"/><stop offset=".6" stop-color="#a8b7ff"/><stop offset="1" stop-color="#ddd4ff"/>
+    </linearGradient>
+    <linearGradient id="slope" x1="1" x2="0" y1="0" y2=".55">
+      <stop stop-color="#a19dfd"/><stop offset=".6" stop-color="#ccc6ff"/><stop offset="1" stop-color="#edd9ff"/>
+    </linearGradient>
+    <linearGradient id="hill" x1=".98" x2=".05" y1=".3" y2=".7">
+      <stop stop-color="#8f84f5"/><stop offset=".55" stop-color="#ac9fff"/><stop offset="1" stop-color="#d9caff"/>
+    </linearGradient>
+    <linearGradient id="lake" x1=".4" x2=".5" y1="0" y2="1">
+      <stop stop-color="#ffeffc" stop-opacity="0"/><stop offset="1" stop-color="#c7c7ff" stop-opacity=".64"/>
+    </linearGradient>
+    <path id="spark" fill="white" d="M0-9C1.4-1.8 1.8-1.4 9 0 1.8 1.4 1.4 1.8 0 9-1.4 1.8-1.8 1.4-9 0-1.8-1.4-1.4-1.8 0-9Z"/>
+    <linearGradient id="trail"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>
+  </defs>
+  <rect width="1200" height="230" fill="url(#sky)"/>
+  <rect width="1200" height="230" fill="url(#glow)"/>
+  <rect width="1200" height="230" fill="url(#pink)"/>
+  <rect width="1200" height="230" fill="url(#mist)"/>
+  <g stroke="white" opacity=".45">
+    <path d="M-58 72Q210 185 492 41T1241-27" opacity=".6"/>
+    <path d="M-56 57Q215 162 498 26T1250-37" opacity=".35"/>
+    <path d="M649-62Q989 221 1291 91" opacity=".67"/>
+    <path d="M820 186Q1150-12 1283 39" stroke-dasharray="4 6" opacity=".55"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="23" cy="53" r="1.8"/><circle cx="38" cy="122" r="2.1"/><circle cx="132" cy="30" r="1.5"/><circle cx="200" cy="16" r="1.3"/>
+    <circle cx="220" cy="101" r="2.2"/><circle cx="261" cy="60" r="1.4"/><circle cx="298" cy="29" r="1.8"/><circle cx="343" cy="94" r="1.6"/>
+    <circle cx="397" cy="66" r="1.8"/><circle cx="512" cy="21" r="1.7"/><circle cx="635" cy="14" r="1"/><circle cx="705" cy="58" r="1.5"/>
+    <circle cx="749" cy="25" r="1.7"/><circle cx="825" cy="92" r="1.5"/><circle cx="861" cy="20" r="2"/><circle cx="927" cy="64" r="2"/>
+    <circle cx="942" cy="117" r="1.4"/><circle cx="976" cy="22" r="1.1"/><circle cx="1124" cy="19" r="1.35"/><circle cx="1159" cy="125" r="2"/>
+    <circle cx="1186" cy="33" r="2"/><circle cx="1104" cy="130" r="1.8"/><circle cx="186" cy="136" r="1.4"/>
+  </g>
+  <use xlink:href="#spark" transform="translate(54 31) scale(.8)"/>
+  <use xlink:href="#spark" transform="translate(191 104) scale(.8)"/>
+  <use xlink:href="#spark" transform="translate(237 43) scale(1.04)"/>
+  <use xlink:href="#spark" transform="translate(332 53) scale(.55)"/>
+  <use xlink:href="#spark" transform="translate(448 30) scale(.64)"/>
+  <use xlink:href="#spark" transform="translate(783 78) scale(.6)"/>
+  <use xlink:href="#spark" transform="translate(890 51) scale(.86)"/>
+  <use xlink:href="#spark" transform="translate(968 90) scale(.68)"/>
+  <use xlink:href="#spark" transform="translate(1140 42) scale(.91)"/>
+  <use xlink:href="#spark" transform="translate(1180 107) scale(.45)"/>
+  <g fill="url(#trail)" opacity=".85">
+    <path d="m353 7-88 42-1.5 2Z" transform="rotate(180 307 29)"/>
+    <path d="m801 40-68 30-.8 1.6Z" transform="rotate(180 767 56)"/>
+  </g>
+  <path fill="#fff" opacity=".38" d="M0 174V99c19-5 41 5 51 24 11-2 23 0 31 9 33-10 56-3 81 19 29-8 56 1 77 17 21-4 38-1 67 11l-99 14Z"/>
+  <path fill="#fff" opacity=".48" d="M1200 120c-15-3-31 6-37 18-21-2-33 10-42 21-27-15-68-8-101 20-26-6-67 3-86 12 0 0 171 8 266-10Z"/>
+  <path fill="#d3d8ff" opacity=".66" d="M0 144c58-13 119-14 189 16s119 11 163 23c75 14 95 17 174 32l-31 15H0Z"/>
+  <path fill="#e1d6ff" d="M1200 135c-75 4-120 46-186 39-82-9-147 18-225 30-45 8-88 5-147 17l45 9h513Z" opacity=".74"/>
+  <path fill="url(#mount)" d="M0 123c73 2 107 34 165 49 68 18 115-1 175 14s75 22 161 32l42 12H0Z" opacity=".74"/>
+  <path fill="url(#slope)" d="M1200 123c-76 9-117 51-171 54-41 4-72 0-131 21-66 23-109 12-198 32h500Z" opacity=".9"/>
+  <path fill="url(#lake)" d="M156 188h816v43H156Z"/>
+  <path fill="url(#ridge)" d="M0 151c43 2 89 21 132 35 33 11 80 7 135 12 54 5 97 25 187 32H0Z"/>
+  <path fill="url(#hill)" d="M1200 158c-52-1-96 25-131 30-55 7-87 5-125 15-38 10-53 20-138 27h394Z"/>
+  <path fill="#837af1" opacity=".55" d="M1200 185c-58-5-84 19-138 27-43 7-67 8-96 18h234Z"/>
+  <path fill="#848cf1" opacity=".52" d="M0 179c32 1 82 24 123 31 60 11 95 7 148 20H0Z"/>
+  <g stroke="#fff" stroke-linecap="round" opacity=".56">
+    <path d="M338 195h35m-87-6h36m90 22h54m-23 5h49m48-6h115m65 8h58m131-30h42m101-6h27m-156 19h32" stroke-width="1.6"/>
+    <path d="M430 205h12m39 16h26m36 3h7m88-3h53m28-8h14m-497-32h25m574 25h45m85-20h35"/>
+  </g>
+</svg>

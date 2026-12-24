@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090f19">
+  <meta name="description" content="从首次登录、整理网址和更换站点品牌，到配置图文模型、发送图片、停止与重试，再到本机服务备份。">
+  <title>AI 助手使用指南</title>
+  <link rel="icon" href="./favicon.svg">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090f19;
+      --panel: #101925;
+      --line: #29394d;
+      --text: #ebf2fc;
+      --body: #cad6e6;
+      --muted: #a6b7cb;
+      --accent: #9fcaff;
+      --ok: #91e3c4;
+    }
+    * { box-sizing: border-box }
+    body { margin: 0; background: radial-gradient(ellipse 80% 560px at 85% 0, #172e4e, transparent), var(--bg); color: var(--body); font: 16px/1.78 "Segoe UI", "Microsoft YaHei", sans-serif; overflow-wrap: anywhere }
+    a { color: var(--accent); text-underline-offset: .22em; text-decoration-thickness: 1px }
+    a:hover { color: #fff }
+    a:focus-visible { outline: 3px solid #99cafc; outline-offset: 4px; border-radius: 3px }
+    h1, h2, h3, strong, b, dt { color: var(--text) }
+    h1, h2, h3 { line-height: 1.4; margin: 0; text-wrap: balance }
+    h1 { font-size: clamp(30px, 5vw, 48px); letter-spacing: -.035em; margin: 16px 0 6px }
+    h2 { font-size: clamp(21px, 3vw, 26px); margin-bottom: 14px }
+    h3 { font-size: 18px; margin-bottom: 10px }
+    p, ul, ol, dl { margin: 10px 0 }
+    code, kbd, pre { font-family: "Cascadia Code", Consolas, monospace; font-size: .91em }
+    code, kbd { padding: .1em .3em; background: #1b2a3c; color: #d6e8ff; border-radius: 5px }
+    kbd { border: 1px solid #43536b; border-bottom-width: 2px; white-space: nowrap }
+    pre { padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere }
+    .wrap { width: min(1140px, calc(100% - 48px)); margin-inline: auto }
+    .hero { padding: 42px 0 30px }
+    .hero p { max-width: 740px; margin: 0 0 18px }
+    .hero > a { font-size: 14px; text-decoration: none }
+    .jumps { display: flex; gap: 9px; flex-wrap: wrap }
+    .jumps a { display: inline-flex; align-items: center; min-height: 42px; padding: 7px 14px; border: 1px solid #416283; border-radius: 10px; background: #192b42; font-size: 14px; text-decoration: none }
+    .jumps a:hover, .toc a:hover, .toc a:focus-visible { background: #233957; color: #fff }
+    .layout { display: grid; grid-template-columns: 206px minmax(0, 1fr); gap: 30px; align-items: start }
+    .toc { position: sticky; top: 18px; padding: 16px 12px; border: 1px solid var(--line); border-radius: 16px; background: #0e1724 }
+    .toc strong { display: block; margin: 0 10px 7px; font-size: 14px }
+    .toc a { display: flex; align-items: baseline; gap: 11px; padding: 8px 10px; border-radius: 8px; font-size: 14px; color: var(--body); text-decoration: none }
+    .toc span, .chapter, figcaption b { font-size: 12px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums }
+    .toc small { display: block; padding: 12px 10px 0; margin-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px }
+    .content, .content * { min-width: 0 }
+    .content section { padding: clamp(20px, 3.2vw, 34px); margin-bottom: 22px; scroll-margin-top: 16px; border: 1px solid var(--line); background: var(--panel); border-radius: 18px }
+    .chapter { display: block; margin-bottom: 5px; letter-spacing: .09em }
+    .lesson { margin-top: 23px }
+    .lesson + .lesson { padding-top: 26px; margin-top: 26px; border-top: 1px solid var(--line) }
+    .split { display: grid; grid-template-columns: minmax(190px, 34%) minmax(0, 1fr); gap: clamp(20px, 3vw, 32px); align-items: center }
+    .split.square { grid-template-columns: minmax(215px, 40%) minmax(0, 1fr) }
+    figure { margin: 0 0 20px }
+    .split figure { margin: 0 }
+    figure a { display: block; border-radius: 12px; cursor: zoom-in }
+    figure a:hover img, figure a:focus-visible img { border-color: var(--accent) }
+    figure img { display: block; width: 100%; height: auto; border: 1px solid #405168; border-radius: 12px; background: var(--bg) }
+    figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); line-height: 1.65 }
+    figcaption b { margin-right: 9px }
+    ol, ul { padding-left: 1.5em }
+    li { padding: 3px 0 3px 3px }
+    li::marker { color: var(--accent); font-weight: 650 }
+    .check, .note { margin: 14px 0 0; padding: 11px 15px; border-left: 3px solid var(--ok); border-radius: 0 9px 9px 0; background: #102a2b; font-size: 14px }
+    .check strong { color: var(--ok); margin-right: .65em }
+    .note { border-color: #ecc077; background: #28251f; color: #f6dfb8 }
+    .note strong { color: #ffe4ac }
+    .note a { color: #d2e6ff }
+    .details { margin-top: 20px; border-top: 1px solid var(--line) }
+    .details > div { display: grid; grid-template-columns: minmax(140px, 26%) minmax(0, 1fr); gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line) }
+    dt { font-weight: 600 }
+    dd { margin: 0 }
+    .foot { display: flex; gap: 20px; justify-content: space-between; flex-wrap: wrap; padding: 8px 0 42px; font-size: 14px }
+    @media (max-height: 610px) { .toc { position: static } }
+    @media (max-width: 940px) {
+      .layout { grid-template-columns: minmax(0, 1fr); gap: 16px }
+      .toc { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 5px }
+      .toc strong, .toc small { grid-column: 1 / -1 }
+    }
+    @media (max-width: 660px) {
+      .wrap { width: calc(100% - 24px) }
+      body { font-size: 15px }
+      .hero { padding: 24px 0 20px }
+      .hero p { margin-bottom: 14px }
+      .jumps a { padding-inline: 10px; font-size: 13px }
+      .toc { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px 8px }
+      .toc strong, .toc small { margin-inline: 5px }
+      .toc a { font-size: 13px; gap: 6px; padding: 9px 5px }
+      .toc small { padding: 10px 0 0 }
+      .content section { padding: 16px; margin-bottom: 14px; border-radius: 14px }
+      .split, .split.square { grid-template-columns: minmax(0, 1fr); gap: 16px }
+      .split figure { width: min(100%, 280px); margin-inline: auto }
+      .square figure { width: min(100%, 350px) }
+      .lesson { margin-top: 18px }
+      .lesson + .lesson { margin-top: 22px; padding-top: 22px }
+      .details > div { grid-template-columns: minmax(0, 1fr); gap: 3px }
+      .check, .note { padding: 10px 12px }
+    }
+    @media print {
+      :root { color-scheme: light; --text: #051323; --body: #152635; --accent: #16486b; --muted: #3b5065; --ok: #135438; --line: #cbd5e0; --panel: white; --bg: white }
+      body { background: white; font-size: 11pt }
+      .wrap { width: 100% }
+      .hero { padding: 0 }
+      .layout { display: block }
+      .toc, .jumps, .hero > a, .foot { display: none }
+      .content section { padding: 14px 0; border: 0; margin: 0 }
+      figure, li, .details > div, .check, .note { break-inside: avoid }
+      h1, h2, h3, .chapter { break-after: avoid }
+      figure img { width: auto; max-width: 100%; max-height: 100mm; margin: auto }
+      code, kbd, .note, .note strong, .note a, .check { background: white; color: #152635 }
+    }
+  </style>
+</head>
+<body id="top">
+  <header class="hero wrap">
+    <a href="./#/home">← 返回导航首页</a>
+    <h1>AI 助手使用指南</h1>
+    <p>第一次使用星舟导航，可以从登录和整理网址开始。已有账号时，直接按图配置 AI 服务，试发一张图片，或查找错误提示。</p>
+    <div class="jumps">
+      <a href="#provider-setup">配置 AI 服务</a>
+      <a href="#frontend">试发图片</a>
+      <a href="#troubleshooting">排查错误</a>
+    </div>
+  </header>
+  <main class="layout wrap">
+    <nav class="toc" aria-label="文档目录">
+      <strong>操作目录</strong>
+      <a href="#quick-start"><span>01</span>首次登录</a>
+      <a href="#home"><span>02</span>桌面与移动首页</a>
+      <a href="#brand"><span>03</span>站点品牌</a>
+      <a href="#provider-setup"><span>04</span>AI 服务配置</a>
+      <a href="#frontend"><span>05</span>图片与对话</a>
+      <a href="#security"><span>06</span>数据与权限</a>
+      <a href="#backend"><span>07</span>接口与限制</a>
+      <a href="#maintenance"><span>08</span>升级与备份</a>
+      <a href="#troubleshooting"><span>09</span>故障排查</a>
+      <small>点击截图可在新标签页查看大图。图中品牌、模型与回复均为本机演示数据。</small>
+    </nav>
+    <article class="content">
+      <section id="quick-start">
+        <span class="chapter">01 / 账号</span>
+        <h2>首次设置与管理员登录</h2>
+        <p>服务启动后，在浏览器打开当前站点的 <a href="./#/home">导航首页</a>。本机部署的默认地址为 <code>http://127.0.0.1:3000/</code>。按你看到的页面选择下面一种操作。</p>
+        <div class="lesson split square">
+          <figure>
+            <a href="./docs/guide-setup.webp" target="_blank" rel="noopener"><img src="./docs/guide-setup.webp" width="468" height="468" alt="首次设置页显示密码和再次输入管理员密码两个输入框"></a>
+            <figcaption><b>图 01</b>只有新库需要输入两次密码。</figcaption>
+          </figure>
+          <div>
+            <h3>新安装，创建管理员密码</h3>
+            <ol class="standards">
+              <li>设置一个只有你知道的 8–128 位密码，妥善保存。</li>
+              <li>在第二个输入框再次输入相同的密码，点击「创建管理员密码」。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>页面进入个人导航空间。即使没有 AI 密钥，也能搜索、添加和收藏网址。</p>
+          </div>
+        </div>
+        <div class="lesson split square">
+          <figure>
+            <a href="./docs/guide-login.webp" target="_blank" rel="noopener"><img src="./docs/guide-login.webp" width="468" height="468" loading="lazy" alt="管理员登录页显示自定义站点标题、Logo、一个密码框和登录按钮"></a>
+            <figcaption><b>图 02</b>登录页展示已保存的品牌，示例为「海岸书签 · 个人工具箱」。</figcaption>
+          </figure>
+          <div>
+            <h3>已有账号，使用原密码</h3>
+            <ol class="standards">
+              <li>在「管理员登录」页输入原密码，点击「登录」。会话仍有效时会直接进入站点。</li>
+              <li>在首页查看原先的分类和网址。使用结束后，可点右上角头像选择「退出登录」。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>登录后能找到原有收藏，退出后回到单个密码框的登录页。</p>
+          </div>
+        </div>
+        <p class="note"><strong>升级后意外进入首次设置页？</strong> 先停止服务，核对原数据库目录与 <code>STARSHIP_DATA</code>。确认路径前请勿创建新管理员或覆盖原数据。</p>
+      </section>
+
+      <section id="home">
+        <span class="chapter">02 / 首页</span>
+        <h2>桌面与移动首页</h2>
+        <div class="lesson">
+          <figure>
+            <a href="./docs/guide-home-desktop.webp" target="_blank" rel="noopener"><img src="./docs/guide-home-desktop.webp" width="1440" height="900" loading="lazy" alt="桌面首页顶部有导航管理、AI 助手和添加网址，搜索框下方为快捷访问和分类预览"></a>
+            <figcaption><b>图 03</b>桌面首页。搜索框右侧可切换搜索方式，分类标题右侧的「查看全部」打开完整列表。</figcaption>
+          </figure>
+          <div>
+            <h3>搜索、添加和整理常用网址</h3>
+            <ol class="standards">
+              <li>点搜索框或按 <kbd>Ctrl</kbd> + <kbd>K</kbd>。选择「站内」，输入名称或关键词，按上下方向键选中结果，再按 <kbd>Enter</kbd>。选择外部搜索引擎时，搜索词会交给该引擎。</li>
+              <li>点顶栏「添加网址」，填写名称、所属分类和网址，点「确认添加」。需要新分类时，先到「导航管理 → 分类管理 → 添加分类」保存。</li>
+              <li>点卡片上的星标加入「我的收藏」。点「··· → 添加到快捷访问」，或点快捷区右侧「编辑」，拖动排序后点「保存」。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>刷新后能搜索到新增网址，快捷入口顺序保留。首页只预览部分网址，<a href="./#/manage/links">网址管理</a>可查完整条目。</p>
+          </div>
+        </div>
+        <div class="lesson split">
+          <figure>
+            <a href="./docs/guide-home-mobile.webp" target="_blank" rel="noopener"><img src="./docs/guide-home-mobile.webp" width="390" height="844" loading="lazy" alt="390 像素宽首页，左上角为菜单，标题右侧有星光和加号图标，快捷访问分行显示"></a>
+            <figcaption><b>图 04</b>移动宽度下，顶栏保留菜单、星光和加号按钮。</figcaption>
+          </figure>
+          <div>
+            <h3>窄屏下找到管理和助手</h3>
+            <ol class="standards">
+              <li>点左上角三横线打开菜单，再选「导航管理」「我的收藏」或具体分类。</li>
+              <li>回到首页，点顶栏的星光图标打开「AI 工作助手」。旁边的加号用于添加网址。</li>
+              <li>向下滚动查看分类卡片。点「查看全部」打开分类，不必在预览中逐项查找。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>菜单可以展开并收起，星光按钮打开带输入框的助手窗口。</p>
+            <p class="note">图中是本机浏览器的窄屏布局。服务仅监听本机回环地址，其他设备无法直接连接。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="brand">
+        <span class="chapter">03 / 管理后台</span>
+        <h2>设置标题、Logo 和标签页图标</h2>
+        <p>管理员打开 <a href="./#/manage/brand">导航管理 → 站点品牌</a>。登录前也能看到这些内容，请选用适合公开展示的名称和图片。</p>
+        <div class="lesson">
+          <figure>
+            <a href="./docs/guide-brand.webp" target="_blank" rel="noopener"><img src="./docs/guide-brand.webp" width="828" height="626" loading="lazy" alt="站点品牌表单上方为标签与导航栏预览，下面依次为站点标题、两种图标和保存品牌按钮"></a>
+            <figcaption><b>图 05</b>上方小图模拟浏览器标签，大图模拟应用标题。两个上传区可分别更换或移除图标。</figcaption>
+          </figure>
+          <div>
+            <ol class="standards">
+              <li>填写「站点标题」，去掉首尾空格后不能为空，最多 32 个字符。</li>
+              <li>在「站点 Logo」处点「上传图片」，选择不超过 256 KiB 的本地图片。需要独立标签页图标时，在相邻区域选择不超过 128 KiB 的图片。</li>
+              <li>只接受 PNG、JPEG 或 WebP，建议使用正方形图片。已上传时可点「更换图片」或「移除」。不接受外链、SVG、GIF 和 ICO 文件。</li>
+              <li>检查预览后点「保存品牌」。要恢复内置标题和图标，点「恢复默认」后再点「保存品牌」。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>刷新后核对顶栏和浏览器标签，退出登录后对照图 02。标签页优先使用独立图标，其次使用站点 Logo，两者都没有时使用内置图标。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="provider-setup">
+        <span class="chapter">04 / 管理后台</span>
+        <h2>配置 AI 服务</h2>
+        <p>管理员进入 <a href="./#/manage/ai">导航管理 → AI 服务</a>，先配置文字对话。只有需要发图时，才需要启用图片输入。</p>
+        <div class="lesson">
+          <figure>
+            <a href="./docs/guide-ai-config.webp" target="_blank" rel="noopener"><img src="./docs/guide-ai-config.webp" width="828" height="688" loading="lazy" alt="AI 服务连接页面含服务地址、模型名称、API 密钥，启用图片输入复选框位于保存 AI 配置上方"></a>
+            <figcaption><b>图 06</b>图片输入默认关闭。图中的模型名和密钥末四位仅用于演示，请填写自己服务商提供的值。</figcaption>
+          </figure>
+          <div>
+            <h3>填写连接信息并测试文字</h3>
+            <ol class="standards">
+              <li>在「服务地址」填写受信任的 HTTPS 基础地址，使用标准端口 443。若服务商的完整接口以 <code>/v1/chat/completions</code> 结尾，只填到 <code>/v1</code>。后端会追加 <code>/chat/completions</code>，地址中不要包含账号、密码、查询参数或片段。</li>
+              <li>在「模型名称」填写完整的模型标识，在「API 密钥」填写有权使用该模型的密钥。点「保存 AI 配置」。</li>
+              <li>回到首页打开「AI 助手」。确认显示「已配置 · 仅文字」。取消「关联导航」，输入“请只回答你好”，点向上箭头发送。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>收到完整文字且没有错误提示，说明本次文字请求成功。「已配置」只代表地址、模型名和密钥的格式通过检查，无法确认服务连通性、额度或模型权限。</p>
+            <p>密钥由本机后端加密保存，页面只显示掩码提示。同一域名下留空可保留现有密钥。更换服务商域名时，请填写新密钥或勾选「清除当前密钥」。清除并保存后，需重新配置密钥才能提问。</p>
+          </div>
+        </div>
+        <div class="lesson">
+          <figure>
+            <a href="./docs/guide-ai-help.webp" target="_blank" rel="noopener"><img src="./docs/guide-ai-help.webp" width="844" height="390" loading="lazy" alt="横屏助手顶部显示已配置图文，使用说明下方可进入配置 AI 服务、完整指南和重新检查配置"></a>
+            <figcaption><b>图 07</b>横屏下点问号，再在说明区域向下滚动，可找到「配置 AI 服务」「完整指南」和「重新检查配置」。</figcaption>
+          </figure>
+          <div>
+            <h3>确认视觉模型兼容性</h3>
+            <ol class="standards">
+              <li>核对服务商和所选模型是否同时支持 Chat Completions 流式输出与 <code>image_url</code> 内嵌 Base64 图片。只支持外部图片链接的接口不能用于这里的图片输入。</li>
+              <li>确认支持后，在图 06 勾选「启用图片输入」并保存。修改服务地址或模型名会取消勾选，请重新确认能力后再开启。</li>
+              <li>重新打开助手，或点问号后选择「重新检查配置」。找到「已配置 · 图文」，关闭说明，再按图 08 发送一张无敏感内容的小图。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>图片按钮可用，并且回复能正确描述图中特征。只显示「图文」仍可能被服务商拒绝，请以实际响应为准。</p>
+            <p class="note">服务商可能对图片另行计费或限制像素、格式和数量。未确认能力时请继续用文字，或在管理页取消勾选后保存。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="frontend">
+        <span class="chapter">05 / AI 工作助手</span>
+        <h2>图片与对话</h2>
+        <p>点击顶栏星光图标，确认当前模型和输入方式。建议问题只会填入草稿，检查后再发送。只想用文字时，直接跳到<a href="#send">发送和停止</a>。</p>
+        <div class="lesson split">
+          <figure>
+            <a href="./docs/guide-ai-attach.webp" target="_blank" rel="noopener"><img src="./docs/guide-ai-attach.webp" width="390" height="844" loading="lazy" alt="待发送区有一张首页截图，缩略图右上角有移除按钮，底部显示数量、关联导航和发送箭头"></a>
+            <figcaption><b>图 08</b>已添加一张图片。缩略图上的叉号只移除这一张，右侧向上箭头发送问题。</figcaption>
+          </figure>
+          <div>
+            <h3>选择、粘贴和移除图片</h3>
+            <ol class="standards">
+              <li>在「图文」模式下，点输入框左侧「添加图片」，或将剪贴板中的图片粘贴到输入框。请先遮挡账号、地址、令牌等敏感信息。</li>
+              <li>只接受本地 PNG、JPEG、WebP。每次最多 <strong>2 张</strong>，每张最多 <strong>2 MiB</strong>。不接受 SVG、GIF、文档和远程链接作为图片附件。</li>
+              <li>等待读取完成，核对缩略图和数量。误选时点缩略图右上角的叉号，再重新选择。已有两张时，先移除一张才能继续添加。</li>
+              <li>可只发图片，也可补充问题，例如“这张图展示了什么？”发送前确认是否需要勾选「关联导航」。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>移除一张后计数减少，输入框里的文字保留。添加成功只会生成本地预览，点发送后图片才会发给服务商。</p>
+          </div>
+        </div>
+        <div class="lesson" id="send">
+          <figure>
+            <a href="./docs/guide-ai-stop.webp" target="_blank" rel="noopener"><img src="./docs/guide-ai-stop.webp" width="810" height="512" loading="lazy" alt="助手逐段回答如何整理常用网址，输入区右侧的向上箭头已变成红色方形停止按钮"></a>
+            <figcaption><b>图 09</b>回答生成中。输入框右侧显示「停止生成」，本例关闭了「关联导航」。</figcaption>
+          </figure>
+          <div>
+            <h3>发送、阅读长回复和停止</h3>
+            <ol class="standards">
+              <li>点「发送问题」的向上箭头或按 <kbd>Enter</kbd>。要在同一个问题里换行，按 <kbd>Shift</kbd> + <kbd>Enter</kbd>。</li>
+              <li>文字逐段出现。上滚查看较早内容时会暂停跟随，点「回到最新」可继续跟随末尾。生成结束后可点「复制回答」。</li>
+              <li>想中断本轮时，点输入框右侧的方形按钮。生成期间清空按钮暂时不可用，请先停止。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>停止后出现「已停止生成」，已收到的文字仍可阅读，输入焦点回到提问框。</p>
+          </div>
+        </div>
+        <div class="lesson split" id="retry">
+          <figure>
+            <a href="./docs/guide-ai-retry.webp" target="_blank" rel="noopener"><img src="./docs/guide-ai-retry.webp" width="390" height="844" loading="lazy" alt="收到第一段回复后出现 429 请求受限提示，提示下方有重试、编辑问题和配置 AI 服务"></a>
+            <figcaption><b>图 10</b>模拟服务中途限流。已收到的文字保留，错误提示下方可以重试或编辑问题。</figcaption>
+          </figure>
+          <div>
+            <h3>失败后重试、编辑和清空</h3>
+            <ol class="standards">
+              <li>看到错误先按<a href="#troubleshooting">错误码</a>处理。图中 429 需要先确认频率或额度，不要连续重试。</li>
+              <li>最后一轮失败或停止后，点「重试」会重新发送原问题与原图，并按当前的「关联导航」选项附上目录。这会发起新的请求，可能再次计费。</li>
+              <li>要改用文字，先处理输入框中已有的草稿，再点「编辑问题」。原问题和附件回到输入区，移除图片后再发送。</li>
+              <li>需要保留的内容先复制。点右上角垃圾桶「清空对话」，或按 <kbd>Esc</kbd> 关闭窗口。说明面板打开时，第一次按 <kbd>Esc</kbd> 先收起说明。</li>
+            </ol>
+            <p class="check"><strong>检查</strong>重试时原轮次重新生成。清空后对话、草稿和图片消失，光标回到输入框。关窗后重新打开会开始新对话。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="security">
+        <span class="chapter">06 / 隐私</span>
+        <h2>数据与权限</h2>
+        <p class="note"><strong>发送前先决定要分享什么。</strong> 本机运行的导航站会把 AI 请求转交给你配置的服务商。停止生成、清空或关闭窗口都无法撤回已经发出的数据。</p>
+        <dl class="details">
+          <div><dt>当前问题和图片</dt><dd>提问时会发送本轮内容。下一轮不会自动重复上传旧图片。「重试」会重发原图，「编辑问题」会把图片放回草稿，可在发送前移除。</dd></div>
+          <div><dt>最近的对话</dt><dd>窗口最多显示最近 16 轮。本轮请求按长度取最近至多 7 组已完成问答的文本，过长的历史回复会截短。失败和停止的回答不会带入后续问题。</dd></div>
+          <div><dt>关联导航</dt><dd>默认勾选。会附上当前可见的网址名称、去除查询参数和片段的链接及简介，最多 80 条、5000 个字符。只问图片时可取消勾选。若旧回答已包含网址，可先清空，再确认取消勾选。</dd></div>
+          <div><dt>保存范围</dt><dd>本站不把对话和聊天图片写进数据库。窗口内的记录在关闭或清空后移除。服务商如何处理已接收的内容，以其隐私政策为准。</dd></div>
+          <div><dt>管理员权限</dt><dd>本机站点需要登录才能查看目录和请求 AI，品牌和 AI 配置仅管理员可改。登录页所需的标题、Logo 和标签页图标可在登录前显示。不要在标题、图片或聊天中放入密钥。</dd></div>
+          <div><dt>多个管理页面</dt><dd>未编辑的表单会同步新设置。若另一个页面已保存同一类设置，当前草稿会保留并暂停保存。先记下需要保留的非敏感改动，再点「放弃草稿并载入最新设置」，核对新值后重新编辑。</dd></div>
+        </dl>
+      </section>
+
+      <section id="backend">
+        <span class="chapter">07 / 本机后端</span>
+        <h2>接口与限制</h2>
+        <p>先打开<a href="./api/health">健康检查</a>。看到 <code>"ok":true</code> 时，说明本机服务能查询数据库。下列 AI 接口要求已登录的同站会话，不需要在浏览器中传入服务商密钥。</p>
+        <h3>检查当前配置</h3>
+        <p><code>GET /api/ai/status</code> 返回服务商、模型和配置状态。<code>ready</code> 为真表示本地格式检查通过。<code>vision</code> 为真表示已允许图片输入。若未就绪，根据 <code>reason</code> 检查服务地址、模型或密钥。</p>
+        <h3>发送一条文字消息</h3>
+        <p><code>POST /api/ai/chat</code> 接收 <code>application/json</code>。下面是取消关联导航时的请求体示例。</p>
+        <pre aria-label="纯文字请求示例">{
+  "messages": [
+    { "role": "user", "content": "请简要说明如何整理书签。" }
+  ],
+  "context": ""
+}</pre>
+        <dl class="details">
+          <div><dt>消息与文本</dt><dd><code>messages</code> 包含 1–16 条消息，角色为 <code>user</code> 或 <code>assistant</code>，末条必须是用户消息。单条文本为 1–4000 个字符，正文合计最多 12000 个字符。可选目录 <code>context</code> 最多 5000 个字符。</dd></div>
+          <div><dt>图文消息</dt><dd>只有用户消息的 <code>content</code> 可用非空数组。每条至多一个 <code>text</code> 段，整次请求至多两个 <code>image_url</code> 段。<code>image_url.url</code> 使用内嵌 Base64 数据地址，类型限 <code>image/png</code>、<code>image/jpeg</code>、<code>image/webp</code>。助手历史只接受字符串。</dd></div>
+          <div><dt>大小和频率</dt><dd>图片解码后每张最多 2 MiB。包含 Base64 和 JSON 的整个请求体最多 6 MiB。同一来源每分钟最多 18 次有效请求，上游超时时间为 65 秒。</dd></div>
+          <div><dt>流式响应</dt><dd>成功建立流后，服务端通过 SSE 的 <code>data</code> 事件逐段返回 <code>text</code>。收到 <code>done: true</code> 才算正常结束。中途若有 <code>error</code>，需读取错误信息和 <code>status</code>。只收到部分文字或连接中断时，按未完成处理。</dd></div>
+        </dl>
+      </section>
+
+      <section id="maintenance">
+        <span class="chapter">08 / 本机维护</span>
+        <h2>升级、启动与成对备份</h2>
+        <p>在包含 <code>package.json</code> 的项目目录打开 PowerShell，使用 Node.js 22.18 或更新版本。新安装从第 2 步开始。</p>
+        <ol class="standards">
+          <li><strong>升级前备份。</strong> 暂停编辑，在旧项目目录运行 <code>npm.cmd run backup</code>。若使用自定义目录，先在此窗口将 <code>$env:STARSHIP_DATA</code> 设置为实际数据目录的绝对路径。备份命令不会自动读取 <code>.env</code>。看到「已备份并验证」后，核对 <code>backups/</code> 中同一时间戳的 <code>.sqlite</code> 和 <code>.sqlite.key</code>。按 <kbd>Ctrl</kbd> + <kbd>C</kbd> 停止旧服务。</li>
+          <li><strong>安装和构建。</strong> 准备好新代码，升级时保留原数据目录、匹配密钥文件和本机配置。依次执行下面的命令，每条成功后再继续。更新后需要重新构建前端和手册。</li>
+        </ol>
+        <pre aria-label="在 PowerShell 中安装依赖、构建并启动">npm.cmd ci
+npm.cmd run build
+npm.cmd start</pre>
+        <ol class="standards" start="3">
+          <li><strong>核对启动结果。</strong> 保持终端打开，访问<a href="./api/health">健康检查</a>和<a href="./#/home">首页</a>。升级后使用原账号，检查原有网址、品牌和 AI 配置。后续可直接运行 <code>npm.cmd start</code> 或双击 <code>start-local.cmd</code>。</li>
+          <li><strong>需要恢复时。</strong> 先停服务并保留原目录。把同一组备份复制到新的空目录，分别命名为 <code>starship.sqlite</code> 和 <code>starship.sqlite.key</code>，将 <code>STARSHIP_DATA</code> 指向此目录。启动后用备份时的管理员密码重新登录，核对原有数据。</li>
+        </ol>
+        <p class="note">请成对保护数据库和密钥文件。备份中含有解密 AI 配置所需的材料，不能混用不同批次的文件。请勿把备份放进网页公开目录或发送给他人。</p>
+      </section>
+
+      <section id="troubleshooting">
+        <span class="chapter">09 / 排错</span>
+        <h2>故障排查</h2>
+        <p>先看提示文字和错误码。调整配置后，重新打开助手或点问号中的「重新检查配置」，先试文字，再试一张小图。</p>
+        <dl class="details">
+          <div><dt>图片按钮不可用</dt><dd>确认顶部为「已配置 · 图文」。若已选两张，先移除一张。若显示「仅文字」，按<a href="#provider-setup">图 06 和图 07</a>核对模型和开关。</dd></div>
+          <div><dt>400　请求无效</dt><dd>按具体提示检查图片类型、图片数量或文本长度。图片打不开时，请重新导出为支持的格式，单独改扩展名无效。</dd></div>
+          <div><dt>401　鉴权失败</dt><dd>提示登录过期时，刷新站点并重新登录。服务商拒绝密钥时，核对密钥所属域名、有效期和模型权限。</dd></div>
+          <div><dt>409　设置有更新</dt><dd>另一个页面已先保存品牌或 AI 配置。核对冲突提示，载入最新设置后再修改，避免覆盖其他页面的改动。</dd></div>
+          <div><dt>413　内容过大</dt><dd>减少图片数量或压缩后重试。除单图限制外，包含编码后图片的整个请求也不能超过 6 MiB。</dd></div>
+          <div><dt>429　请求受限</dt><dd>等一分钟后再试。若继续受限，请检查服务商的调用频率、可用额度和账户余额。</dd></div>
+          <div><dt>502　服务商响应异常</dt><dd>核对网络、基础地址、模型名与流式协议。只在发图时出现问题，可点「编辑问题」去掉图片，先发纯文字，再确认模型接受内嵌图片。若回答达长度限制，请缩小问题范围。</dd></div>
+          <div><dt>503　服务未配置</dt><dd>到<a href="./#/manage/ai">AI 服务</a>补全地址、模型和密钥。使用 HTTPS 标准端口，去掉末尾的 <code>/chat/completions</code>，保存后重查。</dd></div>
+          <div><dt>504　请求超时</dt><dd>检查服务商状态和网络，稍后改用简短问题或较小的图片再试。</dd></div>
+          <div><dt>只收到部分回答</dt><dd>先复制需要的内容，再按<a href="#retry">图 10</a>重试或编辑问题。若总在相同位置中断，请检查服务商是否支持流式输出，或拆成几个短问题。</dd></div>
+        </dl>
+      </section>
+      <footer class="foot">
+        <a href="./#/manage/ai">前往 AI 服务设置</a>
+        <a href="#top">回到顶部 ↑</a>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

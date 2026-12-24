@@ -1,0 +1,31 @@
+services:
+  reter-nav:
+    image: ${DOCKERHUB_USERNAME:-local}/reter-nav-pro:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: reter-nav-pro
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      STARSHIP_BIND_HOST: 0.0.0.0
+      STARSHIP_DATA: /data
+      STARSHIP_ALLOWED_HOST: ${STARSHIP_ALLOWED_HOST:-localhost:18080}
+    ports:
+      - "${HOST_PORT:-18080}:3000"
+    volumes:
+      - reter-nav-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  reter-nav-data:

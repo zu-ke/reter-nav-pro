@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 174" fill="none">
+  <defs>
+    <linearGradient id="wing" x1="0" x2=".98" y1=".5" y2="0">
+      <stop stop-color="#f0edff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#f9fcff"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".2" y1="1" x2=".8" y2="0">
+      <stop stop-color="#6258e8"/><stop offset="1" stop-color="#b1b2ff"/>
+    </linearGradient>
+    <linearGradient id="right" x1=".35" y1=".9" x2=".7" y2="0">
+      <stop stop-color="#b7caff"/><stop offset=".5" stop-color="#ecedff"/><stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <radialGradient id="orb" cx=".25" cy=".18" r=".85">
+      <stop stop-color="white"/><stop offset=".42" stop-color="#ddd4ff"/><stop offset="1" stop-color="#aa93ff"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-50%" width="170%" height="200%">
+      <feDropShadow dx="3" dy="13" stdDeviation="6" flood-color="#7061cd" flood-opacity=".27"/>
+    </filter>
+  </defs>
+  <path d="M-5 68C20 144 114 130 96 94 82 63 37 120 91 135c28 8 43-9 61-28" stroke="white" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6" opacity=".88"/>
+  <circle cx="63" cy="43" r="12" fill="url(#orb)"/>
+  <circle cx="227" cy="109" r="5" fill="#fff4ff" opacity=".91"/>
+  <g filter="url(#shadow)" transform="rotate(5 164 62)">
+    <path d="M107 53.8 222.4 15 152.8 75 107 56c-1.2-.5-1.2-1.7 0-2.2Z" fill="url(#wing)"/>
+    <path d="m151 74.4 9.5 33.6c.4 1.4 1.8 1.5 2.5.7l26-29.5 33.4-64.1Z" fill="url(#fold)"/>
+    <path d="m162 110 4-34.6 56.4-60.3-44.3 75.6Z" fill="#9198f6"/>
+    <path d="m166 75.4 56.4-60.3-14.9 82.4c-.5 2.1-1.3 2.3-3 1.2Z" fill="url(#right)"/>
+    <path d="m106 55.1 45 19.3 71.4-59.3L151.9 72Z" fill="#b3c2ff" opacity=".66"/>
+    <path d="m166 75.4 39.6 23.8 16.8-84.1L205 96Z" fill="white"/>
+  </g>
+</svg>
