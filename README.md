@@ -2,6 +2,8 @@
 
 在本机管理常用网址、分类和快捷访问，也可以接入支持流式回答的 AI 服务。一个 Node.js 进程提供前端页面和后端接口，SQLite 保存导航、管理员和站点设置。**无需配置 AI 即可使用导航。**
 
+[GitHub 源码](https://github.com/zu-ke/reter-nav-pro) · [Docker Hub 镜像](https://hub.docker.com/r/zukedog/reter-nav-pro)
+
 [本机首页](http://127.0.0.1:3000/#/home) · [导航管理](http://127.0.0.1:3000/#/manage/links) · [站点品牌](http://127.0.0.1:3000/#/manage/brand) · [AI 服务](http://127.0.0.1:3000/#/manage/ai) · [前后端图文手册](http://127.0.0.1:3000/ai-guide.html)
 
 服务尚未启动时，用浏览器打开 [本地手册文件](./public/ai-guide.html) 即可查看全部图示。请保留同级的 `docs/` 图片目录。跳转到应用和健康检查需要通过已启动的站点访问手册。
