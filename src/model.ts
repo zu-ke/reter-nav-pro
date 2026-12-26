@@ -63,7 +63,7 @@ export type DialogState =
       safe?: boolean
     }
   | { kind: 'shortcuts'; ids?: string[] }
-  | { kind: 'search' | 'ai' | 'help' | 'publish' | 'import' | 'notices' }
+  | { kind: 'search' | 'ai' | 'publish' | 'import' | 'notices' }
 export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 export type Save = (path: string, method: Method, data?: object, success?: string) => Promise<Data | null>
 export interface AppStore {
@@ -160,6 +160,7 @@ export const managerTabs = [
   ['ai', 'AI 服务'],
   ['notices', '公告管理'],
   ['audit', '操作记录'],
+  ['preferences', '偏好设置'],
 ]
 export const isMac = /mac|iphone|ipad/i.test(navigator.platform)
 export const keyHint = isMac ? '⌘ K' : 'Ctrl K'

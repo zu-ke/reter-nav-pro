@@ -1,27 +1,23 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowUp, Bell, ChevronDown, CircleHelp, Clock3, FolderCog, House, LogOut,
-  Menu, Sparkles, Moon, Plus, Search, Settings, Star, Sun, UserRound, X,
+  ArrowUp, Bell, FolderCog, House, Menu, Moon, Plus, Search, Sparkles, Sun, X,
 } from 'lucide-react'
-import { go, keyHint, useApp } from './model'
-import { Avatar, Brand, Dropdown, IconButton, SymbolIcon } from './ui'
+import { keyHint, useApp } from './model'
+import { Brand, IconButton, SymbolIcon } from './ui'
 import { Home, Collection } from './Workspace'
-import { Manage, Preferences } from './Manage'
+import { Manage } from './Manage'
 
 const mainLinks = [
   { id: 'home', name: '导航首页', icon: House },
-  { id: 'favorites', name: '我的收藏', icon: Star },
-  { id: 'recent', name: '最近访问', icon: Clock3 },
-  { id: 'manage/links', name: '导航管理', icon: FolderCog },
+  { id: 'manage/links', name: '管理', icon: FolderCog },
 ]
 function MainLinks({ close }: {close?: () => void}) {
-  const { page, isAdmin } = useApp()
+  const { page } = useApp()
   return mainLinks.map(({ id, name, icon: Icon }) => {
     const active = page === id || (id === 'manage/links' && page.startsWith('manage/'))
-    const text = !isAdmin && id === 'manage/links' ? '我的网址' : name
     return (
       <a key={id} href={`#/${id}`} aria-current={active ? 'page' : undefined} onClick={close}>
-        {close && <Icon size={19} />}{text}
+        {close && <Icon size={19} />}{name}
       </a>
     )
   })
@@ -76,40 +72,8 @@ function MobileMenu({ hide }: { hide: () => void }) {
             </a>
           ))}
         </nav>
-        <a className="drawer-settings" href="#/settings" onClick={hide}><Settings size={19} />偏好设置</a>
       </aside>
     </>
-  )
-}
-
-function Account() {
-  const { data, isAdmin, open, logout } = useApp()
-  const { profile } = data
-  return (
-    <Dropdown
-      label={`${profile.name} 个人菜单`}
-      className="account"
-      trigger={<><Avatar user={profile} size={32} /><ChevronDown size={14} /></>}
-    >
-      {(close) => (
-        <>
-          <div className="menu-identity">
-            <strong>{profile.name}</strong>
-            <span>{data.workspace} · {isAdmin ? (profile.username ? '管理员' : '本地管理员') : '普通成员'}</span>
-          </div>
-          <div className="menu-line" />
-          <button onClick={() => { close(); go('settings') }}><UserRound size={16} />个人资料</button>
-          <button onClick={() => { close(); go('settings/preferences') }}><Settings size={16} />偏好设置</button>
-          <button onClick={() => { close(); open({kind:'help'}) }}><CircleHelp size={16} />使用帮助</button>
-          {profile.username && (
-            <>
-              <div className="menu-line" />
-              <button onClick={() => { close(); logout() }}><LogOut size={16} />退出登录</button>
-            </>
-          )}
-        </>
-      )}
-    </Dropdown>
   )
 }
 
@@ -119,8 +83,9 @@ function Header({ show }: { show: () => void }) {
   const [extraSearch, showSearch] = useState(false)
   const category = data.categories.find((c) => `category/${c.id}` === page)
   const region = page === 'category/ai-global' ? '海外 AI' : page === 'category/ai-cn' ? '国内 AI' : ''
-  const current = category?.name || region || (page.startsWith('manage/') ? isAdmin ? '导航管理' : '我的网址'
-    : page.startsWith('settings') ? '偏好设置' : page.startsWith('search/') ? '搜索结果'
+  const current = category?.name || region || (page.startsWith('manage/') ? '管理'
+    : page === 'favorites' ? '我的收藏' : page === 'recent' ? '最近访问'
+    : page.startsWith('search/') ? '搜索结果'
       : mainLinks.find((item) => item.id === page)?.name || '导航首页')
   const unread = data.notices.filter((n) => !n.seen).length
   useEffect(() => {
@@ -166,9 +131,6 @@ function Header({ show }: { show: () => void }) {
           <IconButton title="消息通知" className="notice-trigger" onClick={() => open({kind:'notices'})}>
             <Bell size={18} />{unread > 0 && <span className="alert-dot" />}
           </IconButton>
-          <a className="icon-btn settings-link" title="偏好设置" aria-label="偏好设置" href="#/settings"
-            aria-current={page.startsWith('settings') ? 'page' : undefined}><Settings size={19} /></a>
-          <Account />
         </div>
         <span className="sr-only" aria-live="polite">{unread ? `有 ${unread} 条未读公告` : '所有公告已读'}</span>
       </div>
@@ -204,16 +166,15 @@ export function Shell() {
   useEffect(() => { setMobile(false) }, [page])
   const hide = useRef(() => setMobile(false)).current
   const manage = page.startsWith('manage/')
-  const settings = page.startsWith('settings')
   const collection = page === 'favorites' || page === 'recent' || page.startsWith('category/') || page.startsWith('search/')
-  const home = !manage && !settings && !collection
+  const home = !manage && !collection
   return (
     <div className={`app-shell ${collapsed ? 'compact' : ''} ${home ? 'launchpad' : ''}`}>
       {mobile && <MobileMenu hide={hide} />}
       <div className="body-area" inert={mobile}>
         <Header show={() => setMobile(true)} />
         <main className="main" tabIndex={-1} id="main-content" key={page}>
-          {manage ? <Manage /> : settings ? <Preferences /> : collection ? (
+          {manage ? <Manage /> : collection ? (
             <Collection collapsed={collapsed} toggle={toggle} />
           ) : <Home collapsed={collapsed} toggle={toggle} />}
         </main>

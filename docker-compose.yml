@@ -8,7 +8,7 @@ services:
       PORT: "3000"
       STARSHIP_BIND_HOST: 0.0.0.0
       STARSHIP_DATA: /data
-      STARSHIP_ALLOWED_HOST: ${STARSHIP_ALLOWED_HOST:-localhost:18080}
+      STARSHIP_ALLOWED_HOST: "${STARSHIP_ALLOWED_HOST:-localhost:18080}"
     ports:
       - "${HOST_PORT:-18080}:3000"
     volumes:

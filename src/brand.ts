@@ -11,7 +11,7 @@ export function updateIcon(brand: SiteBrand) {
 }
 
 // Both the site identity form and the assistant preview the exact bytes that will be sent.
-export async function readImage(file: File, maxKiB: number) {
+export async function readImage(file: File, maxKiB: number, maxSide = 0) {
   if (!imageTypes.includes(file.type)) throw new Error('请选择 PNG、JPEG 或 WebP 图片')
   if (file.size > maxKiB * 1024)
     throw new Error(`单张图片不能超过 ${maxKiB >= 1024 ? `${maxKiB / 1024} MiB` : `${maxKiB} KiB`}`)
@@ -28,5 +28,7 @@ export async function readImage(file: File, maxKiB: number) {
   } catch {
     throw new Error('图片无法打开，请换一张图片')
   }
+  if (maxSide && Math.max(img.naturalWidth, img.naturalHeight) > maxSide)
+    throw new Error(`此模型要求图片长边不超过 ${maxSide} 像素`)
   return url
 }

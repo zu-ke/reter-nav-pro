@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { makeServer } from '../server/index.mjs'
 import { defaultShortcuts, sections } from '../server/catalog.mjs'
+import { defaults, capabilities } from '../server/providers.mjs'
 
 // A test server never contacts an actual provider or opens a real workspace.
 const staticDir = resolve(process.env.STARSHIP_UI_DIST || 'dist')
@@ -19,7 +20,14 @@ const defaultUrls = new Map(sections.flatMap(([, , , links]) => links.map(([id, 
 const shortcutUrls = defaultShortcuts.map(id => defaultUrls.get(id))
 assert.ok(existsSync(join(staticDir, 'index.html')), 'Run npm run build first')
 let provider = () => { throw new Error('Unexpected provider call') }
-const server = await makeServer({ staticDir, fetcher: (...args) => provider(...args) })
+const longModel = 'MiniMax-M3-' + 'long'.repeat(22)
+const testModels = ['browser-test-model', 'demo-vision', 'demo-text', 'local-model-draft', longModel]
+const server = await makeServer({ staticDir, fetcher: (url, init) => {
+  if (url.endsWith('/models') && init.method === 'GET') return Response.json({
+    data: testModels.map(id => ({ id, capabilities: { vision: id === 'demo-vision' || id === longModel } })),
+  })
+  return provider(url, init)
+} })
 server.listen(0, '127.0.0.1')
 await once(server, 'listening')
 const base = `http://127.0.0.1:${server.address().port}`
@@ -104,11 +112,15 @@ async function firstSetupFlow() {
   await p.mouse.move(canvas.x + canvas.width * .56, canvas.y + canvas.height * .62)
   await p.waitForTimeout(420)
   await capture(p, 'home')
+  await checkMainNavigation(p)
+  assert.equal((await p.request.get(`${base}/ai-guide.html`)).status(), 404)
+  assert.equal((await p.request.get(`${base}/docs/guide-home-desktop.webp`)).status(), 404)
   await p.goto(`${base}/#/manage/ai`)
   await p.locator('.manage').waitFor()
-  await p.getByLabel('服务地址').fill('https://api.openai.com/v1')
-  await p.getByLabel('模型名称').fill('browser-test-model')
-  await p.getByLabel('API 密钥').fill('test-key-123456')
+  assert.equal(await p.getByRole('link', { name: /指南/ }).count(), 0)
+  await p.getByLabel('基础 URL').fill('https://api.openai.com/v1')
+  await p.getByLabel('API 令牌').fill('test-key-123456')
+  await p.getByLabel('模型', { exact: true }).selectOption('browser-test-model')
   const [saved] = await Promise.all([
     p.waitForResponse((response) => response.url().endsWith('/api/ai-config') && response.request().method() === 'PUT'),
     p.getByRole('button', { name: '保存 AI 配置' }).click(),
@@ -119,15 +131,25 @@ async function firstSetupFlow() {
   assert.equal(JSON.stringify(savedState).includes('test-key-123456'), false)
   assert.equal(savedState.aiConfig.vision, false)
   await capture(p, 'admin-ai', true)
-  await p.getByLabel('服务地址').fill('https://second.invalid/v1')
-  await p.getByText(/服务商域名已更换/).waitFor()
-  assert.ok(await p.getByLabel('API 密钥').evaluate(el => el.required && !el.value))
-  await p.getByRole('checkbox', { name: '清除当前密钥', exact: true }).check()
-  assert.ok(await p.getByLabel('API 密钥').isDisabled())
-  await p.request.put(`${base}/api/ai-config`, {
-    data: { baseUrl: 'https://api.openai.com/v1', model: 'browser-test-model', clearKey: true },
-  })
+  await p.getByLabel('基础 URL').fill('https://second.invalid/v1')
+  await p.getByText(/地址已变更/).waitFor()
+  assert.ok(await p.getByLabel('API 令牌').evaluate(el => el.required && !el.value))
+  await p.getByRole('checkbox', { name: '移除已保存的令牌', exact: true }).check()
+  assert.ok(await p.getByLabel('API 令牌').isDisabled())
+  const cleared = await mutation(p, 'ai-config', () => byButton(p, '确认移除令牌').click())
+  assert.equal(cleared.aiConfig.hasKey, false)
   await p.context().close()
+}
+
+async function checkMainNavigation(page) {
+  const navigation = page.getByRole('navigation', { name: '主导航', exact: true })
+  assert.equal(await navigation.count(), 1)
+  assert.equal(await byLink(page, '管理').count(), 1)
+  assert.equal(await byLink(navigation, '管理').getAttribute('href'), '#/manage/links')
+  assert.equal(await byLink(navigation, '导航首页').count(), 1)
+  assert.equal(await navigation.getByRole('link', { name: /我的收藏|最近访问|导航管理|偏好设置/ }).count(), 0)
+  assert.equal(await page.locator('.account,.avatar,.settings-link,.drawer-settings,a[href^="#/settings"]').count(), 0)
+  assert.equal(await page.getByRole('button', { name: /个人菜单|使用帮助|个人资料|头像/ }).count(), 0)
 }
 
 async function route(page, path) {
@@ -156,7 +178,19 @@ async function mainFlow() {
   await p.locator('.quick-grid').waitFor()
   await p.evaluate(() => document.fonts.ready)
   const initial = await state()
+  await checkMainNavigation(p)
+  await p.keyboard.press('?')
+  assert.equal(await modal.count(), 0)
   assert.equal(await p.locator('.quick-grid a').count(), initial.shortcuts.length)
+  const tiles = p.locator('.quick-grid .app-tile')
+  const tileRects = () => tiles.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()))
+  const idle = await tileRects()
+  await tiles.nth(1).hover()
+  const hovered = await tileRects()
+  assert.ok(hovered[1].top < idle[1].top, 'The hovered shortcut should lift')
+  assert.deepEqual(hovered.filter((_, i) => i !== 1), idle.filter((_, i) => i !== 1), 'Other shortcuts must stay still')
+  await p.mouse.move(0, 0)
+  assert.deepEqual(await tileRects(), idle)
   const previews = await p.locator('.home-section .site-main').evaluateAll(nodes => nodes.map(a => a.href))
   assert.ok(previews.length > 0 && previews.length <= initial.categories.length * 4)
   assert.ok(!previews.some(url => shortcutUrls.includes(url)), 'Pinned shortcuts must not repeat in previews')
@@ -269,7 +303,8 @@ async function mainFlow() {
   await mutation(p, 'favorites', () => button('收藏 测试工作台').click())
   await p.reload()
   await button('取消收藏 测试工作台').waitFor()
-  await link('我的收藏').click()
+  assert.ok((await state()).favorites.includes(site.id))
+  await nav('favorites')
   await siteLink('测试工作台').waitFor()
   await button('测试工作台 更多操作').click()
   await mutation(p, 'shortcuts', () => button('添加到快捷访问').click())
@@ -284,7 +319,8 @@ async function mainFlow() {
   ])
   await opened.waitForURL(site.url)
   await opened.close()
-  await link('最近访问').click()
+  assert.ok((await state()).visits.some(v => v.link === site.id))
+  await nav('recent')
   await siteLink('资料中心').waitFor()
   await button('清空记录').click()
   await mutation(p, 'visits', () => byButton(modal, '清空').click())
@@ -295,13 +331,26 @@ async function mainFlow() {
   console.log('✓ 个人网址、改名、收藏、持久化、快捷访问、打开目标和历史清理')
 
   await button('消息通知').click()
-  await mutation(p, 'reads', () => button('全部已读').click())
+  await modal.getByText('暂无公告').waitFor()
+  assert.ok(await button('全部已读').isDisabled())
   await button('发布公告').click()
   await byField(p, '输入公告标题').fill('团队研讨会')
   await byField(p, '输入公告内容').fill('周四上午九点见。')
-  await mutation(p, 'notices', () => byButton(modal, '发布公告').click())
+  const published = await mutation(p, 'notices', () => byButton(modal, '发布公告').click())
   await modalDone()
-  await link('导航管理').click()
+  // Publishers automatically read their own announcements. Simulate the unread recipient view.
+  await p.route('**/api/state', r => r.fulfill({ json: {
+    ...published, notices: published.notices.map(n => ({ ...n, seen: 0 })),
+  } }), { times: 1 })
+  await p.reload()
+  await p.locator('.notice-trigger .alert-dot').waitFor()
+  await button('消息通知').click()
+  await modal.getByText('团队研讨会').waitFor()
+  await mutation(p, 'reads', () => button('全部已读').click())
+  await modal.getByText('企业公告 · 0 条未读').waitFor()
+  await button('关闭').click()
+  await modalDone()
+  await link('管理').click()
   await button('下一页').click()
   await button('上一页').click()
   await link('分类管理').click()
@@ -344,43 +393,31 @@ async function mainFlow() {
 
   await nav('home')
   await button('打开 AI 工作助手').click()
-  await p.getByRole('heading', { name: '尚未配置 AI 密钥' }).waitFor()
+  await p.getByRole('heading', { name: '请先连接 AI 服务' }).waitFor()
   assert.equal(await p.locator('.ai-ready').count(), 0)
   await p.getByLabel('向 AI 提问').fill('帮我找团队协作工具')
   await p.keyboard.press('Enter')
-  await p.getByLabel('AI 服务配置说明').waitFor()
+  assert.ok(await button('发送').isDisabled())
+  assert.equal(await p.getByLabel('向 AI 提问').inputValue(), '帮我找团队协作工具')
+  assert.equal(await p.locator('#assistant-help,.ai-config,a[href*="ai-guide"]').count(), 0)
+  assert.equal(await button('AI 使用说明').count(), 0)
   assert.equal(await p.locator('.assistant-message').count(), 0)
-  const guide = p.getByRole('link', { name: '完整指南' })
-  assert.equal(await guide.getAttribute('href'), '/ai-guide.html')
-  const [guidePage] = await Promise.all([
-    p.context().waitForEvent('page'),
-    guide.click(),
+  await Promise.all([
+    p.waitForResponse(r => r.url() === `${base}/api/ai/status?details=1`),
+    button('重新检查').click(),
   ])
-  await guidePage.waitForLoadState('domcontentloaded')
-  assert.equal(new URL(guidePage.url()).pathname, '/ai-guide.html')
-  assert.match(await guidePage.title(), /AI 助手使用指南/)
-  await guidePage.getByRole('heading', { name: '图片与对话' }).waitFor()
-  assert.ok(await guidePage.evaluate(async () => {
-    const figures = [...document.querySelectorAll('figure')]
-    await Promise.all([...document.images].map(img => { img.loading = 'eager'; return img.decode() }))
-    return figures.length > 0 && figures.every(figure => {
-      const img = figure.querySelector('img')
-      return img?.alt && img.naturalWidth > 0 && figure.querySelector('figcaption')?.textContent.trim() &&
-        figure.closest('.lesson')?.querySelector('ol li')
-    }) && [...document.querySelectorAll('.toc a')].every(link => document.querySelector(link.hash))
-  }))
-  for (const [width, height] of [[1440, 900], [844, 390], [390, 844], [320, 650]]) {
-    await guidePage.setViewportSize({ width, height })
-    assert.ok(await guidePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  }
-  await capture(guidePage, 'guide-320')
-  await guidePage.close()
-  await button('关闭').click()
+  await p.getByRole('heading', { name: '请先连接 AI 服务' }).waitFor()
+  assert.equal(await p.getByLabel('向 AI 提问').inputValue(), '帮我找团队协作工具')
+  await link('配置 AI 服务').click()
   await modalDone()
+  await p.waitForURL('**/#/manage/ai')
+  await button('保存 AI 配置').waitFor()
+  await nav('home')
 
-  await p.route('**/api/ai/status', (route) => route.fulfill({
+  await p.route('**/api/ai/status?details=1', (route) => route.fulfill({
     contentType: 'application/json',
-    body: JSON.stringify({ ready: true, provider: '测试服务', model: 'browser-test', reason: null }),
+    body: JSON.stringify({ ready: true, provider: '测试服务', model: 'browser-test', reason: null,
+      options: defaults, capabilities: capabilities({ baseUrl: 'https://mock.invalid', model: 'browser-test' }) }),
   }))
   await p.route('**/api/ai/chat', (route) => route.fulfill({
     status: 200,
@@ -388,32 +425,108 @@ async function mainFlow() {
     body: `data: ${JSON.stringify({ text: '模拟流式回复已到达' })}\n\ndata: {"done":true}\n\n`,
   }))
   await button('打开 AI 工作助手').click()
-  await p.locator('.ai-ready').waitFor()
-  assert.ok(await button('添加图片').isDisabled())
-  await p.getByText('已配置 · 仅文字').waitFor()
-  await p.locator('.assistant-prompts button').first().click()
+  await p.locator('.ai-model').waitFor()
+  assert.ok(!(await p.getByLabel('选择附件').getAttribute('accept')).includes('image/'))
+  await p.getByLabel('向 AI 提问').fill('你好')
   await p.keyboard.press('Enter')
   await p.getByText('模拟流式回复已到达').waitFor()
   assert.equal(await p.locator('.assistant-message').count(), 2)
   await button('清空对话').click()
-  await p.getByRole('heading', { name: '今天想解决什么问题？' }).waitFor()
+  await p.getByRole('heading', { name: '有什么可以帮你？' }).waitFor()
   assert.ok(await p.getByLabel('向 AI 提问').evaluate(el => el === document.activeElement))
-  await p.unroute('**/api/ai/status')
+  await p.unroute('**/api/ai/status?details=1')
   await p.unroute('**/api/ai/chat')
   await button('关闭').click()
   await modalDone()
-  console.log('✓ AI 配置提示、指南链接、SSE 回复与清空对话')
+  console.log('✓ AI 未配置保留草稿、重新检查与管理入口、SSE 回复与清空对话')
 
-  await link('偏好设置').first().click()
-  await p.getByLabel('昵称', { exact: true }).fill('测试用户')
-  await p.getByLabel('企业名称', { exact: true }).fill('本地验收')
-  await mutation(p, 'profile', () => button('保存资料').click())
+  await link('管理').click()
+  await link('偏好设置').click()
+  await p.waitForURL('**/#/manage/preferences')
+  await p.getByRole('heading', { name: '账号安全' }).waitFor()
+  assert.equal(await p.getByText(/个人资料|昵称|企业名称|使用帮助|查看帮助|保存资料/).count(), 0)
+  assert.equal(await p.locator('.avatar,.avatar-options').count(), 0)
+  assert.equal(await link('管理').getAttribute('aria-current'), 'page')
   await mutation(p, 'preferences', () => button('深色').click())
   await p.reload()
   await p.locator('html[data-theme=dark]').waitFor()
-  assert.equal(await p.getByLabel('企业名称', { exact: true }).inputValue(), '本地验收')
+  await p.locator('.settings-page').waitFor()
+  assert.equal(await button('深色').getAttribute('aria-pressed'), 'true')
+  const retained = await state()
+  assert.equal(retained.workspace, initial.workspace)
+  assert.equal(retained.profile.name, initial.profile.name)
+  assert.equal(retained.profile.avatar, initial.profile.avatar)
   await mutation(p, 'preferences', () => button('浅色').click())
+  await p.locator('html[data-theme=light]').waitFor()
+  await capture(p, 'preferences', true)
   await p.context().close()
+  console.log('✓ 偏好持久化、原始资料保留、无个人资料设置')
+}
+
+async function homePreferencesFlow() {
+  for (const [width, height, mobile] of [[1440, 900, false], [390, 844, true]]) {
+    const p = await openPage({ width, height }, mobile, true, 'no-preference')
+    const activate = (target) => mobile ? target.tap() : target.click()
+    const pause = byButton(p, '暂停星空动效')
+    const play = byButton(p, '播放星空动效')
+    const still = () => p.evaluate(() => localStorage.getItem('starship-still'))
+    // Local storage is per context, but the test account shares server preferences.
+    const { theme, showShortcuts } = (await (await p.request.get(`${base}/api/state`)).json()).profile.prefs
+    const setPrefs = async (data) => assert.ok((await p.request.put(`${base}/api/preferences`, { data })).ok())
+    try {
+      await p.locator('.hero .sky').waitFor()
+      const disk = p.locator('.hero .lens')
+      await disk.waitFor()
+      assert.equal(await disk.count(), 1, 'Only one black hole should render')
+      assert.ok(await disk.evaluate(async el => {
+        const image = new Image()
+        image.src = getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)?.[1] || ''
+        await image.decode()
+        return image.naturalWidth === image.naturalHeight * 2
+      }), 'The rendered accretion disk must load at its native aspect ratio')
+      assert.equal(await p.locator('.sky').getAttribute('data-static'), 'false')
+      const second = await p.context().newPage()
+      await second.goto(base)
+      await byButton(second, '暂停星空动效').waitFor()
+      await activate(pause)
+      await play.waitFor()
+      await byButton(second, '播放星空动效').waitFor()
+      assert.equal(await still(), '1')
+      await setPrefs({ theme: 'dark', showShortcuts: false })
+      await p.reload()
+      await play.waitFor()
+      assert.equal(await p.locator('.sky').getAttribute('data-static'), 'true')
+      assert.equal(await still(), '1')
+      await activate(play)
+      await pause.waitFor()
+      await p.locator('.sky[data-static=false]').waitFor()
+      await byButton(second, '暂停星空动效').waitFor()
+      await second.close()
+      assert.equal(await still(), '0')
+      await p.emulateMedia({ forcedColors: 'active' })
+      await p.locator('.motion-toggle').waitFor({ state: 'detached' })
+      assert.ok(await p.locator('.hero .lens').isHidden())
+      await p.emulateMedia({ forcedColors: 'none' })
+      await pause.waitFor()
+      await p.emulateMedia({ reducedMotion: 'reduce' })
+      await p.locator('.motion-toggle').waitFor({ state: 'hidden' })
+
+      for (const [title, mode] of [['切换浅色模式', 'light'], ['切换深色模式', 'dark']]) {
+        await mutation(p, 'preferences', () => activate(byButton(p, title)))
+        await p.locator(`html[data-theme=${mode}]`).waitFor()
+        assert.ok(await p.locator('.quick-grid').isHidden())
+        await activate(p.locator('#home-search'))
+        await p.keyboard.type('yuque')
+        await p.getByRole('option', { name: /语雀/ }).waitFor()
+        await p.keyboard.press('Escape')
+        await p.getByRole('listbox').waitFor({ state: 'hidden' })
+      }
+    } finally {
+      await setPrefs({ theme, showShortcuts })
+      await p.context().close()
+    }
+  }
+  console.log('✓ 桌面与手机首页跨标签暂停、强制颜色、减少动态、明暗切换与隐藏快捷访问后的搜索')
 }
 
 async function layoutFlow() {
@@ -426,9 +539,11 @@ async function layoutFlow() {
     [390, 844],
     [430, 930],
     [540, 800],
+    [568, 320],
     [768, 1024],
     [844, 390],
     [900, 740],
+    [901, 740],
     [1024, 768],
     [1152, 720],
     [1280, 720],
@@ -438,20 +553,102 @@ async function layoutFlow() {
   ]
   for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height })
-    await p.evaluate(() => document.fonts.ready)
+    await p.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    })
     const sizes = await p.evaluate(() => {
       const nav = document.querySelector('.nav-scroll')
+      const slot = document.querySelector('.orbit-anchor').getBoundingClientRect()
+      const disk = document.querySelector('.hero .lens').getBoundingClientRect()
+      const cx = disk.left + disk.width / 2
+      const cy = disk.top + disk.height / 2
+      const radius = disk.width / 12
+      const content = document.querySelector('.hero-content').getBoundingClientRect()
+      const heading = document.querySelector('.hero h1').getBoundingClientRect()
+      const input = document.querySelector('#home-search').getBoundingClientRect()
       return {
         width: document.documentElement.scrollWidth,
         fitsNav: nav.scrollHeight <= nav.clientHeight,
+        centered: Math.hypot(cx - slot.left - slot.width / 2, cy - slot.top - slot.height / 2) < 1,
+        ring: { radius, top: cy - 1.8 * radius, bottom: cy + 1.8 * radius, right: cx + 1.8 * radius },
+        content: { left: content.left, right: content.right, top: content.top, bottom: content.bottom },
+        heading: { left: heading.left, right: heading.right, top: heading.top, bottom: heading.bottom },
+        input: { left: input.left, right: input.right, top: input.top, bottom: input.bottom },
         overflow: [...document.querySelectorAll('.site-card,.quick-card,.hero,.topbar')].some(
           (item) => item.getBoundingClientRect().right > innerWidth + 1,
         ),
       }
     })
     assert.ok(sizes.width <= width && !sizes.overflow, `Overflow at ${width}x${height}`)
+    assert.ok(sizes.centered && sizes.ring.radius > 30 && sizes.ring.top >= 0, `Misaligned or clipped black hole at ${width}x${height}`)
+    if (width > 680 || (width > 559 && height <= 490)) {
+      assert.ok(sizes.ring.right <= sizes.content.left, `The ring should stay left of search at ${width}x${height}`)
+    } else {
+      assert.ok(sizes.ring.bottom <= sizes.content.top, `The ring should stay above the date at ${width}x${height}`)
+      assert.ok(sizes.heading.bottom <= sizes.input.top + 2, `Greeting and search must not overlap at ${width}x${height}`)
+    }
+    if (width > 900) await checkMainNavigation(p)
+    else assert.equal(await byLink(p, '管理').count(), 0)
     if ([320, 390, 844, 1440].includes(width)) await capture(p, `home-${width}`)
     if (width > 900 && height >= 720) assert.ok(sizes.fitsNav, `Check sidebar at ${height}`)
+  }
+  await p.setViewportSize({ width: 568, height: 320 })
+  const search = p.locator('#home-search')
+  await search.tap()
+  const suggestions = p.locator('#suggestions .suggestion')
+  await suggestions.last().waitFor()
+  assert.equal(await suggestions.count(), 5)
+  assert.ok(await suggestions.evaluateAll(items => items.every(item => {
+    const box = item.getBoundingClientRect()
+    const list = item.parentElement.getBoundingClientRect()
+    return box.top >= list.top && box.bottom <= Math.min(innerHeight, list.bottom) &&
+      item.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+  })), 'All five search suggestions should be visible and tappable in landscape')
+  await search.press('Escape')
+  const switchEngine = p.getByRole('button', { name: /切换搜索引擎/ })
+  await switchEngine.tap()
+  await mutation(p, 'preferences', () => byButton(p, 'Google').tap())
+  for (const [width, height] of [[320, 600], [560, 320], [681, 840], [821, 740], [901, 740]]) {
+    await p.setViewportSize({ width, height })
+    assert.ok(await search.evaluate(input => {
+      const ctx = document.createElement('canvas').getContext('2d')
+      const style = getComputedStyle(input, '::placeholder')
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+      return input.placeholder.includes('Google') && ctx.measureText(input.placeholder).width <= input.clientWidth
+    }), `Google search hint is clipped at ${width}x${height}`)
+  }
+  await switchEngine.tap()
+  await mutation(p, 'preferences', () => byButton(p, '站内搜索').tap())
+  await search.press('Escape')
+  for (const [width, height] of [[320, 620], [390, 844], [640, 740], [681, 840], [844, 390], [900, 740]]) {
+    await p.setViewportSize({ width, height })
+    await byButton(p, '打开菜单').tap()
+    await checkMainNavigation(p)
+    if (width === 390) await capture(p, 'drawer-390')
+    await byLink(p, '管理').tap()
+    await p.getByRole('navigation', { name: '管理选项' }).waitFor()
+    await byLink(p, '偏好设置').tap()
+    await p.locator('.settings-page').waitFor()
+    assert.ok(await p.evaluate(() => {
+      const tabs = document.querySelector('.tabs')
+      const title = document.querySelector('.topbar .brand span')
+      return document.documentElement.scrollWidth <= innerWidth && title.scrollWidth <= title.clientWidth + 1 &&
+        tabs.scrollWidth <= tabs.clientWidth + 1 &&
+        [...document.querySelectorAll('.tabs a,.security-actions button,.segmented button')].every(el => {
+          const rect = el.getBoundingClientRect()
+          return rect.left >= 0 && rect.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1
+        })
+    }), `Management controls are clipped at ${width}x${height}`)
+    if (width <= 390) await capture(p, `preferences-${width}`, true)
+    await byButton(p, '修改密码').tap()
+    await p.getByLabel('当前密码').waitFor()
+    await byButton(p, '取消').tap()
+    assert.ok(await byButton(p, '退出登录').isVisible())
+    await byButton(p, '打开菜单').tap()
+    assert.equal(await byLink(p, '管理').getAttribute('aria-current'), 'page')
+    await byLink(p, '导航首页').tap()
+    await p.locator('.quick-grid').waitFor()
   }
   await p.setViewportSize({ width: 390, height: 844 })
   await byButton(p, '打开菜单').tap()
@@ -471,6 +668,68 @@ async function layoutFlow() {
   assert.equal(await p.locator('.quick-grid a').count(), defaultShortcuts.length)
   await p.context().close()
   console.log(`✓ ${sizes.length} 种视口布局及触控操作`)
+}
+
+async function accountFlow() {
+  const p = await openPage()
+  const button = name => byButton(p, name)
+  const password = 'browser-test-password'
+  const replacement = 'browser-test-changed'
+  for (const legacy of ['settings', 'settings/preferences']) {
+    await route(p, legacy)
+    await p.locator('.settings-page').waitFor()
+    assert.equal(await byLink(p, '管理').getAttribute('aria-current'), 'page')
+    assert.equal(await byLink(p, '偏好设置').getAttribute('aria-current'), 'page')
+    assert.equal(await button('修改密码').count(), 1)
+    assert.equal(await button('退出登录').count(), 1)
+  }
+  async function changePassword(previous, next) {
+    await button('修改密码').click()
+    await p.getByLabel('当前密码').fill(previous)
+    await p.getByLabel('新密码', { exact: true }).fill(next)
+    await p.getByLabel('确认密码').fill(next)
+    await mutation(p, 'password', () => button('确认').click())
+    await p.getByRole('dialog').waitFor({ state: 'hidden' })
+  }
+  await changePassword(password, replacement)
+  await p.setViewportSize({ width: 320, height: 620 })
+  const logout = await mutation(p, 'session', () => button('退出登录').click())
+  assert.ok(logout.signedOut)
+  await p.getByRole('heading', { name: '管理员登录' }).waitFor()
+  assert.equal((await p.request.get(`${base}/api/state`)).status(), 401)
+  await p.getByLabel('密码', { exact: true }).fill(replacement)
+  await button('登录').click()
+  await p.locator('.quick-grid').waitFor()
+  await button('打开菜单').click()
+  await byLink(p, '管理').click()
+  await byLink(p, '偏好设置').click()
+  await changePassword(replacement, password)
+  await p.context().close()
+  console.log('✓ 旧设置地址、密码修改、窄屏退出、重新登录与测试密码恢复')
+}
+
+async function memberNavigationFlow() {
+  const p = await openPage()
+  await p.route('**/api/state', async route => {
+    const response = await route.fetch()
+    const state = await response.json()
+    state.profile.role = 'member'
+    await route.fulfill({ response, json: state })
+  })
+  await p.reload()
+  await p.locator('.quick-grid').waitFor()
+  await checkMainNavigation(p)
+  await byLink(p, '管理').click()
+  await byLink(p, '我的网址').waitFor()
+  assert.deepEqual(await p.locator('.tabs a').allTextContents(), ['我的网址', '偏好设置'])
+  await route(p, 'manage/ai')
+  await p.locator('.manage .toolbar').waitFor()
+  assert.equal(await p.getByLabel('API 密钥').count(), 0)
+  assert.equal(await byButton(p, '导入').count(), 0)
+  await byLink(p, '偏好设置').click()
+  await byButton(p, '退出登录').waitFor()
+  await p.context().close()
+  console.log('✓ 模拟成员视图只显示个人网址和偏好设置，直达地址仍受限')
 }
 
 // Draw a tiny, valid image without relying on user files or the OS clipboard.
@@ -510,7 +769,7 @@ async function brandFlow() {
   const saved = await mutation(p, 'brand', () => button('保存品牌').click())
   assert.equal(saved.brand.title, title)
   assert.equal(await p.locator('.brand-preview strong').evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)')
-  await p.waitForFunction((brand) => document.title === `导航管理 · ${brand.title}` &&
+  await p.waitForFunction((brand) => document.title === `管理 · ${brand.title}` &&
     document.querySelector('.brand span').textContent === brand.title &&
     document.querySelector('link[rel=icon]').getAttribute('href') === brand.favicon, saved.brand)
   await capture(p, 'brand', true)
@@ -544,7 +803,7 @@ async function brandFlow() {
   await p.waitForFunction(logo => document.querySelector('link[rel=icon]').getAttribute('href') === logo, saved.brand.logo)
   await button('恢复默认').click()
   await mutation(p, 'brand', () => button('保存品牌').click())
-  await p.waitForFunction(() => document.title === '导航管理 · 星舟导航' &&
+  await p.waitForFunction(() => document.title === '管理 · 星舟导航' &&
     document.querySelector('link[rel=icon]').getAttribute('href') === '/favicon.svg')
   await p.context().close()
   console.log('✓ 管理员品牌上传、刷新、登录页、标签页图标回退与恢复默认')
@@ -573,23 +832,25 @@ async function settingsConflictFlow() {
 
   await route(a, 'manage/ai')
   await route(b, 'manage/ai')
-  const model = page => page.getByLabel('模型名称')
-  const vision = page => page.getByLabel('启用图片输入')
+  const model = page => page.getByLabel('模型', { exact: true })
+  const selected = (page, id) => page.waitForFunction(id => document.querySelector('.ai-select select').value === id, id)
   await model(b).waitFor()
-  await model(a).fill('demo-vision')
-  await vision(a).check()
+  await a.getByLabel('API 令牌').fill('mock-settings-token')
+  await model(a).selectOption('demo-vision')
   await mutation(a, 'ai-config', () => byButton(a, '保存 AI 配置').click())
-  await b.waitForFunction(() => document.querySelector('.vision-setting input').checked)
+  await selected(b, 'demo-vision')
+  await b.locator('.ai-support').getByText('图片').waitFor()
   assert.equal(await model(b).inputValue(), 'demo-vision')
-  await model(b).fill('local-model-draft')
-  await model(a).fill('demo-text')
+  await model(b).selectOption('local-model-draft')
+  await model(a).selectOption('demo-text')
   await mutation(a, 'ai-config', () => byButton(a, '保存 AI 配置').click())
   await b.getByRole('alert').filter({ hasText: '其他页面' }).waitFor()
   assert.equal(await model(b).inputValue(), 'local-model-draft')
   assert.ok(await byButton(b, '保存 AI 配置').isDisabled())
   await byButton(b, '放弃草稿并载入最新设置').click()
+  await selected(b, 'demo-text')
   assert.equal(await model(b).inputValue(), 'demo-text')
-  assert.ok(!await vision(b).isChecked())
+  assert.equal(await b.locator('.ai-support').getByText('图片').count(), 0)
   const latest = await (await a.request.get(`${base}/api/state`)).json()
   assert.equal(latest.brand.title, '星舟导航')
   assert.equal(latest.aiConfig.model, 'demo-text')
@@ -603,57 +864,65 @@ async function assistantFlow() {
   const button = name => byButton(p, name)
   const input = p.getByLabel('向 AI 提问')
   const focused = (locator) => locator.evaluate(el => document.activeElement === el)
-  const model = 'model-' + 'long'.repeat(22)
   await route(p, 'manage/ai')
-  await p.getByLabel('服务地址').fill('https://mock.invalid/v1')
-  const toggle = p.getByLabel('启用图片输入')
-  await toggle.check()
-  await p.getByLabel('模型名称').fill(model)
-  assert.ok(!await toggle.isChecked())
-  await toggle.check()
-  await p.getByLabel('API 密钥').fill('offline-browser-fixture')
+  await p.getByLabel('基础 URL').fill('https://mock.invalid/v1')
+  await p.getByLabel('API 令牌').fill('offline-browser-fixture')
+  await p.getByLabel('模型', { exact: true }).selectOption(longModel)
+  await p.locator('.ai-support').getByText('图片').waitFor()
   const saved = await mutation(p, 'ai-config', () => button('保存 AI 配置').click())
   assert.ok(saved.aiConfig.vision && saved.aiConfig.hasKey)
   await route(p, 'home')
   const unlock = Promise.withResolvers()
-  await p.route('**/api/ai/status', async route => { await unlock.promise; await route.continue() }, { times: 1 })
+  await p.route('**/api/ai/status?details=1', async route => { await unlock.promise; await route.continue() }, { times: 1 })
   await button('打开 AI 工作助手').click()
-  await p.getByText('正在读取配置').waitFor()
+  await p.getByText('正在连接…').waitFor()
   assert.ok(await focused(input))
   await input.fill('待发送的草稿')
-  assert.ok(await button('发送问题').isDisabled())
+  assert.ok(await button('发送').isDisabled())
   await input.press('Enter')
   assert.ok(await focused(input))
   assert.equal(await p.locator('#assistant-help,.assistant-turn').count(), 0)
   assert.equal(await input.inputValue(), '待发送的草稿')
   unlock.resolve()
-  await p.getByText('已配置 · 图文').waitFor()
-  await button('AI 使用说明').click()
-  await p.getByLabel('AI 服务配置说明').press('Shift+Tab')
+  await p.getByText(longModel, { exact: true }).waitFor()
+  assert.equal(await button('AI 使用说明').count(), 0)
+  await p.getByRole('log', { name: 'AI 对话' }).press('Shift+Tab')
   assert.ok(await p.evaluate(() => !!document.activeElement.closest('.modal-head')))
-  await p.keyboard.press('Escape')
-  assert.ok(await focused(input))
   assert.equal(await input.inputValue(), '待发送的草稿')
   assert.equal(await p.locator('#assistant-help').count(), 0)
   await button('清空对话').click()
   assert.ok(await focused(input))
-  await button('AI 使用说明').click()
-  await p.getByLabel('AI 服务配置说明').press('Escape')
+  await input.press('Escape')
+  await p.getByRole('dialog').waitFor({ state: 'hidden' })
+  assert.ok(await focused(button('打开 AI 工作助手')))
+  await button('打开 AI 工作助手').click()
+  await p.getByText(longModel, { exact: true }).waitFor()
   assert.ok(await focused(input))
   await capture(p, 'ai-desktop')
 
-  const file = p.getByLabel('选择图片')
+  async function toggleDirectory(enabled) {
+    await button('对话设置').click()
+    const [reply] = await Promise.all([
+      p.waitForResponse(r => r.url().endsWith('/api/ai/options')),
+      p.getByLabel('关联导航').setChecked(enabled),
+    ])
+    assert.equal(reply.status(), 200)
+    await p.waitForFunction(() => !document.querySelector('.chat-mode')?.textContent.includes('保存中'))
+    await p.keyboard.press('Escape')
+  }
+  await toggleDirectory(true)
+  const file = p.getByLabel('选择附件')
   const png = await testPicture(p)
   const jpeg = await testPicture(p, 'jpeg')
-  await file.setInputFiles([png, png, png])
-  await p.getByText(/每次最多添加 2 张/).waitFor()
-  await file.setInputFiles({ ...png, buffer: Buffer.alloc(2 * 1024 * 1024 + 1) })
+  await file.setInputFiles(Array(201).fill(png))
+  await p.getByText(/一次最多添加 200 张/).waitFor()
+  await file.setInputFiles({ ...png, buffer: Buffer.alloc(10 * 1024 * 1024 + 1) })
   await p.getByText(/单张图片不能超过/).waitFor()
-  await file.setInputFiles({ name: 'wrong.txt', mimeType: 'text/plain', buffer: Buffer.from('file') })
+  await file.setInputFiles({ name: 'wrong.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('file') })
   await p.getByText(/请选择 PNG/).waitFor()
   await file.setInputFiles({ ...png, buffer: Buffer.from('wrong') })
   await p.getByText(/图片无法打开/).waitFor()
-  const [picker] = await Promise.all([p.waitForEvent('filechooser'), button('添加图片').click()])
+  const [picker] = await Promise.all([p.waitForEvent('filechooser'), button('添加附件').click()])
   await picker.setFiles(png)
   await button('移除图片 1').waitFor()
   await input.evaluate((el, data) => {
@@ -662,7 +931,7 @@ async function assistantFlow() {
     el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
   }, [...jpeg.buffer])
   await button('移除图片 2').waitFor()
-  assert.ok(await button('添加图片').isDisabled())
+  assert.ok(await button('添加附件').isEnabled())
   assert.equal(await p.locator('.assistant-prompts').count(), 0)
   await button('移除图片 1').click()
   assert.ok(await focused(input))
@@ -686,13 +955,10 @@ async function assistantFlow() {
         })
     }), `AI controls are clipped at ${width}x${height}`)
     await capture(p, `attachments-${width}`)
-    await button('AI 使用说明').click()
-    await p.getByLabel('AI 服务配置说明').waitFor()
-    assert.ok(await p.locator('.ai-config').evaluate(el => el.clientHeight > 60 && el.scrollWidth <= el.clientWidth + 1))
+    assert.equal(await p.locator('#assistant-help,.ai-config,a[href*="ai-guide"]').count(), 0)
+    assert.equal(await button('AI 使用说明').count(), 0)
+    assert.ok(await p.getByRole('log').evaluate(el => el.clientHeight > 60 && el.scrollWidth <= el.clientWidth + 1))
     assert.ok(await input.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
-    await p.getByRole('link', { name: '完整指南' }).scrollIntoViewIfNeeded()
-    await capture(p, `help-${width}`)
-    await button('关闭配置说明').click()
     assert.ok(await focused(input))
   }
 
@@ -720,7 +986,7 @@ async function assistantFlow() {
   assert.equal(await p.locator('.assistant-message.user').count(), 1)
   assert.deepEqual(calls[1], calls[0])
   await capture(p, 'ai-390')
-  await p.getByLabel('关联导航').uncheck()
+  await toggleDirectory(false)
   let finish
   const long = '这是一段用于验证长回复的文字，横屏和竖屏应当产生不同数量的换行。'.repeat(180)
   reply = () => sse(new ReadableStream({
@@ -734,7 +1000,7 @@ async function assistantFlow() {
   }))
   await input.fill('继续说明')
   await input.press('Enter')
-  await p.locator('.stream-caret').waitFor()
+  await p.locator('.assistant-turn').last().locator('.chat-markdown').waitFor()
   assert.ok(!JSON.stringify(calls[2]).includes('data:image/'))
   assert.ok(!calls[2].messages[0].content.includes('GitHub'))
   const scroll = p.locator('.assistant-scroll')
@@ -783,7 +1049,7 @@ async function assistantFlow() {
   await Promise.race([stopped.promise, new Promise((_, reject) =>
     setTimeout(() => reject(new Error('Provider cancellation not received')), 3000).unref())])
   assert.ok(await focused(input))
-  await button('编辑问题').click()
+  await button('回填问题').last().click()
   assert.equal(await input.inputValue(), '停止这一轮')
   await button('清空对话').click()
   assert.ok(await focused(input))
@@ -795,7 +1061,7 @@ async function assistantFlow() {
   assert.ok(await gap() < 2)
   await rotate(390, 844)
   assert.ok(await gap() < 2, 'The latest error should stay in view after rotating to portrait')
-  assert.ok(await button('重试').evaluate(el => {
+  assert.ok(await button('重新生成回答').evaluate(el => {
     const rect = el.getBoundingClientRect()
     return el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))
   }))
@@ -805,12 +1071,12 @@ async function assistantFlow() {
   await p.getByText('新问题的回答').waitFor()
   assert.deepEqual(calls.at(-1).messages.slice(1), [{ role: 'user', content: '这是新问题' }])
   await button('清空对话').click()
-  for (const [status, reason] of [[401, '鉴权失败'], [429, '请求受限'], [502, '服务商响应异常'], [503, '服务未配置'], [504, '请求超时']]) {
+  for (const status of [401, 429, 502, 503, 504]) {
     expectedChatErrors.set(p, status)
     await p.route('**/api/ai/chat', route => route.fulfill({ status, json: { error: '模拟故障' } }), { times: 1 })
     await input.fill('测试错误')
     await input.press('Enter')
-    await p.getByRole('alert').filter({ hasText: `${reason}（${status}）` }).waitFor()
+    await p.getByRole('alert').filter({ hasText: `模拟故障（${status}）` }).waitFor()
     assert.ok(!expectedChatErrors.has(p))
     await button('清空对话').click()
   }
@@ -818,7 +1084,7 @@ async function assistantFlow() {
   await p.getByRole('dialog').waitFor({ state: 'hidden' })
   assert.ok(await focused(button('打开 AI 工作助手')))
   await p.context().close()
-  console.log('✓ 图文附件、检查中回车、说明 Esc、IME、SSE 失败隔离、长回复旋屏跟随与手动阅读、停止和焦点恢复')
+  console.log('✓ 图文附件、检查中回车、对话 Esc、IME、SSE 失败隔离、长回复旋屏跟随与手动阅读、停止和焦点恢复')
 }
 
 async function screenshotRegressionFlow() {
@@ -870,8 +1136,11 @@ try {
   const options = process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {}
   browser = await chromium.launch({ headless: true, ...options })
   await firstSetupFlow()
+  await homePreferencesFlow()
   await screenshotRegressionFlow()
   await layoutFlow()
+  await memberNavigationFlow()
+  await accountFlow()
   await mainFlow()
   await brandFlow()
   await settingsConflictFlow()

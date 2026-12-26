@@ -10,6 +10,7 @@ import { makeServer } from '../server/index.mjs'
 import { normalizeUrl } from '../server/api.mjs'
 import { aiStatus, streamChat } from '../server/ai.mjs'
 import { sections } from '../server/catalog.mjs'
+import { openDatabase, state } from '../server/database.mjs'
 
 async function fixture(t, file, initialize = true, fetcher = () => assert.fail('Unexpected AI request')) {
   const server = await makeServer({ file, legacyEnv: {}, fetcher })
@@ -275,6 +276,11 @@ test('brand has public read-only metadata, authenticated writes and tightly boun
   assert.equal((await request()).aiConfig.hasKey, true)
 })
 
+const oldStarterNotice = [
+  '欢迎使用星舟导航',
+  '按 Ctrl + K 快速搜索，点击星标收藏网址。你也可以在「快捷访问」中添加常用应用，拖动调整顺序。',
+]
+
 test('existing password-protected workspaces gain app_config without changing saved navigation or login', async (t) => {
   const temp = mkdtempSync(join(tmpdir(), 'starship-legacy-'))
   const file = join(temp, 'legacy.sqlite')
@@ -286,19 +292,25 @@ test('existing password-protected workspaces gain app_config without changing sa
   const link = added.links.find(item => item.category === category.id)
   await first.request('shortcuts', 'PUT', { ids: [link.id, 'wps'] })
   await first.request('favorites/' + link.id, 'PUT')
+  await first.request('visits/' + link.id, 'POST')
   const before = await first.request('preferences', 'PUT', { layout: 'list', showShortcuts: false })
   await first.stop()
   const old = new DatabaseSync(file)
   try {
     // Simulate the schema predating app_config. This file only exists for this test.
     old.exec('ALTER TABLE app_config RENAME TO prior_empty_config')
+    const insert = old.prepare('INSERT INTO notices VALUES (?,?,?,?)')
+    insert.run('welcome', ...oldStarterNotice, 1)
+    insert.run('team', '部门通知', '周四例会', 2)
   } finally {
     old.close()
   }
   const second = await fixture(t, file)
   const after = await second.request()
   assert.equal(after.profile.username, 'admin')
-  for (const key of ['profile', 'categories', 'links', 'favorites', 'shortcuts']) assert.deepEqual(after[key], before[key])
+  for (const key of ['profile', 'categories', 'links', 'favorites', 'shortcuts', 'visits']) assert.deepEqual(after[key], before[key])
+  assert.deepEqual(after.notices, [{ id: 'team', title: '部门通知', body: '周四例会', created: 2, seen: 0 }])
+  assert.deepEqual((await second.request('reads', 'PUT')).notices, [{ ...after.notices[0], seen: 1 }])
   assert.equal(after.brand.title, '星舟导航')
   assert.equal(after.aiConfig.vision, false)
   await second.request('brand', 'PUT', { title: '升级测试', favicon: png })
@@ -319,9 +331,28 @@ test('starter catalog and assets are self-contained', async (t) => {
     assert.ok(data.categories.find((c) => c.id === link.category))
   }
   assert.ok(data.shortcuts.every((id) => data.links.find((link) => link.id === id)))
-  assert.equal(data.notices[0].seen, 0)
-  assert.equal((await request('reads', 'PUT')).notices[0].seen, 1)
+  assert.deepEqual(data.notices, [])
+  const announcement = { title: '团队公告', body: '周五例会' }
+  const published = await request('notices', 'POST', announcement)
+  assert.equal(published.notices[0].title, announcement.title)
+  assert.equal(published.notices[0].seen, 1)
   assert.ok((await request('health')).ok)
+})
+
+test('the old starter notice stays in storage without hiding user announcements', (t) => {
+  const db = openDatabase(':memory:')
+  t.after(() => db.close())
+  const insert = db.prepare('INSERT INTO notices VALUES (?,?,?,?)')
+  insert.run('welcome', ...oldStarterNotice, 1)
+  insert.run('published', ...oldStarterNotice, 2)
+  db.prepare('INSERT INTO reads VALUES (?,?)').run('owner', 'welcome')
+  const announcements = () => state(db, 'owner').notices.map(n => n.id)
+  assert.deepEqual(announcements(), ['published'])
+  assert.equal(state(db, 'owner').notices[0].seen, 0)
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM notices').get().count, 2)
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM reads').get().count, 1)
+  db.prepare('UPDATE notices SET body=? WHERE id=?').run('管理员重新编辑的公告', 'welcome')
+  assert.deepEqual(announcements(), ['published', 'welcome'])
 })
 
 test('URL input handles normal websites and local enterprise addresses', () => {

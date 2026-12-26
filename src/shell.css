@@ -28,7 +28,7 @@
   --bar-active: #fff;
   --bar-hover: #ffffff19;
   --bar-border: #ffffff30;
-  --bar-tint: #e7efff10;
+  --bar-tint: #f5f5ff0e;
   background: transparent;
   border-color: transparent;
   backdrop-filter: none;
@@ -43,6 +43,7 @@
   gap: 18px;
   align-items: center;
 }
+.launchpad .bar-inner { width: var(--content); padding-inline: 0; }
 .brand-group, .top-nav, .top-tools, .brand-row { display: flex; align-items: center; }
 .brand-group { min-width: 0; }
 .brand {
@@ -92,43 +93,40 @@
   text-overflow: ellipsis;
   max-width: 175px;
 }
-.top-nav { gap: clamp(22px, 2.5vw, 46px); }
+.top-nav {
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--bar-border);
+  border-radius: 24px;
+  background: var(--bar-tint);
+}
 .top-nav a {
-  position: relative;
-  height: 44px;
+  min-width: 88px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   color: inherit;
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-  border-radius: 4px;
+  border-radius: 20px;
+  transition: color .2s, background-color .2s;
 }
-.top-nav a::after {
-  content: '';
-  position: absolute;
-  bottom: 1px;
-  left: 50%;
-  width: 20px;
-  height: 2px;
-  border-radius: 4px;
-  background: currentColor;
-  opacity: 0;
-  transform: translateX(-50%) scaleX(.25);
-  transition: transform .33s var(--spring), opacity .2s;
+.top-nav a:hover { color: var(--bar-active); background: var(--bar-hover); }
+.top-nav a[aria-current] {
+  color: var(--bar-active);
+  background: color-mix(in srgb, var(--bar-active) 14%, transparent);
+  font-weight: 600;
 }
-.top-nav a:hover, .top-nav [aria-current] { color: var(--bar-active); }
-.top-nav a:hover::after { opacity: .42; transform: translateX(-50%) scaleX(.7); }
-.top-nav a[aria-current]::after { opacity: 1; transform: translateX(-50%); }
 .top-tools { justify-self: end; gap: clamp(3px, .42vw, 9px); }
-.topbar .icon-btn, .topbar .account, .topbar .add-website {
+.topbar .icon-btn, .topbar .add-website {
   border-radius: 99px;
   color: inherit;
   flex: none;
 }
 .topbar .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; }
-.topbar .icon-btn:not(:disabled):hover, .topbar .account:hover,
-.topbar .account[aria-expanded=true], .topbar .icon-btn[aria-current], .topbar .add-website:hover {
+.topbar .icon-btn:not(:disabled):hover, .topbar .add-website:hover {
   color: var(--bar-active);
   background: var(--bar-hover);
 }
@@ -144,7 +142,7 @@
   margin-right: 7px;
   box-shadow: inset 0 1px 0 #ffffff09;
 }
-.add-website:active, .account:active { transform: scale(.96); }
+.add-website:active { transform: scale(.96); }
 .notice-trigger { position: relative; }
 .alert-dot {
   position: absolute;
@@ -157,13 +155,9 @@
   box-shadow: 0 0 0 1.5px var(--page);
 }
 .launchpad .topbar:not(.scrolled) .alert-dot { box-shadow: 0 0 0 1.5px #0e1420; }
-.account { gap: 6px; padding: 3px 6px 3px 3px; margin: 0 -6px 0 8px; }
-.account .avatar { box-shadow: 0 0 0 1px #ffffff38; }
-.account > svg { transition: transform .28s var(--ease); }
-.account[aria-expanded=true] > svg { transform: rotate(180deg); }
 .topbar .menu-toggle { display: none; }
 .main { width: var(--content); margin-inline: auto; padding: 34px 0 68px; }
-.main > :is(.collection, .catalog, .manage, .settings) { animation: page-enter .32s var(--ease); }
+.main > :is(.collection, .catalog, .manage) { animation: page-enter .32s var(--ease); }
 .launchpad .main { width: 100%; padding-top: 0; }
 .back-top {
   z-index: 12;
@@ -198,7 +192,7 @@
 .brand-row { justify-content: space-between; padding: 14px 5px 16px 9px; }
 .menu-links { overflow: auto; overscroll-behavior: contain; min-height: 0; flex: 1; }
 .menu-links h2 { font-size: 12px; color: var(--muted); font-weight: 500; margin: 22px 14px 8px; }
-.menu-links a, .drawer-settings {
+.menu-links a {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -208,21 +202,17 @@
   height: 46px;
   font-size: 15px;
 }
-.menu-links a[aria-current], .menu-links a:hover, .drawer-settings:hover { color: var(--accent); background: var(--highlight); }
-.drawer-settings { flex: none; margin-top: 10px; }
+.menu-links a[aria-current], .menu-links a:hover { color: var(--accent); background: var(--highlight); }
 @media (max-width: 1190px) {
   .top-tools { gap: 1px; }
-  .top-nav { gap: 23px; }
   .bar-inner { padding-inline: 3vw; }
   .add-website { margin-right: 3px; }
-  .account { margin-left: 4px; }
   .workspace-name { margin-left: 13px; padding-left: 13px; }
 }
 @media (max-width: 1070px) {
   .workspace-name { display: none; }
   .add-website { width: 34px; padding: 0; height: 34px; }
-  .add-website span, .account > svg { display: none; }
-  .account { margin-right: -3px; padding-right: 3px; }
+  .add-website span { display: none; }
 }
 @media (max-height: 730px), (max-width: 1100px) {
   .app-shell { --header: 62px; }
@@ -230,7 +220,7 @@
 @media (max-width: 900px) {
   .app-shell { --edge: clamp(18px, 4.5vw, 36px); }
   .bar-inner { display: flex; padding-inline: var(--edge); justify-content: space-between; gap: 6px; }
-  .top-nav, .topbar .settings-link { display: none; }
+  .top-nav { display: none; }
   .topbar .menu-toggle { display: grid; margin: 0 5px 0 -8px; }
   .top-tools { gap: 5px; }
   .main { padding-top: 24px; }
@@ -239,18 +229,16 @@
 }
 @media (max-width: 540px) {
   .top-tools { gap: 1px; }
-  .topbar .icon-btn { width: 33px; }
   .topbar .menu-toggle { margin-right: 2px; }
-  .add-website { border: 0; background: none; box-shadow: none; margin: 0; width: 33px; }
+  .add-website { border: 0; background: none; box-shadow: none; margin: 0; width: 36px; }
   .add-website svg { width: 21px; height: 21px; }
-  .account { margin-left: 2px; }
-  .account .avatar { width: 29px !important; height: 29px !important; }
   .brand { font-size: 17px; }
 }
 @media (max-width: 380px) {
   .app-shell { --edge: 14px; }
+  .topbar .brand { font-size: 16px; letter-spacing: 0; }
   .topbar .brand img { width: 26px; height: 26px; }
-  .topbar .icon-btn, .add-website { width: 31px; }
+  .topbar .icon-btn, .add-website { width: 32px; }
   .top-tools { gap: 0; }
 }
 
@@ -323,8 +311,6 @@
 .brand-assets .asset-actions { margin-top: 13px; min-height: 32px; justify-content: space-between; }
 .site-settings .text-button { color: var(--accent); min-height: 32px; }
 @media (max-width: 640px) {
-  .manage .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; }
-  .manage .tabs a { text-align: center; padding: 10px 0; }
   .manage .site-settings { gap: 15px; padding: 16px; }
   .brand-assets { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .brand-assets section { padding: 12px; }

@@ -99,20 +99,6 @@ export function Brand() {
     </a>
   )
 }
-export function Avatar({ user, size = 34 }: { user: { avatar: string; name: string }; size?: number }) {
-  const { avatar, name } = user
-  if (['pilot', 'astronaut'].includes(avatar))
-    return <img className="avatar" width={size} height={size} src={`/${avatar}.svg`} alt="" />
-  return (
-    <span
-      aria-hidden="true"
-      className={`avatar monogram color-${avatar}`}
-      style={{ width: size, height: size, fontSize: size * 0.46 }}
-    >
-      {Array.from(name.trim())[0] || '星'}
-    </span>
-  )
-}
 export function SiteIcon({
   site,
   size = 38,
@@ -356,7 +342,6 @@ export function Modal({
   title,
   description,
   toolbar,
-  onEscape,
   children,
   wide = false,
   compact = false,
@@ -365,13 +350,12 @@ export function Modal({
   title: string
   description?: ReactNode
   toolbar?: ReactNode
-  onEscape?: () => void
   children: ReactNode
   wide?: boolean
   compact?: boolean
   className?: string
 }) {
-  const { dismiss, data } = useApp()
+  const { dismiss } = useApp()
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
@@ -424,18 +408,12 @@ export function Modal({
         tabIndex={-1}
         aria-labelledby="modal-heading"
         ref={box}
-        onKeyDown={e => {
-          if (onEscape && e.key === 'Escape' && !e.defaultPrevented && !e.nativeEvent.isComposing) {
-            e.preventDefault()
-            onEscape()
-          }
-        }}
         className={`modal ${wide ? 'modal-wide' : ''} ${compact ? 'modal-compact' : ''} ${className}`}
       >
         <header className="modal-head">
           <div>
             <h2 id="modal-heading">{title}</h2>
-            {description && <p>{description === '星舟导航 · 企业工作台' ? data.brand.title : description}</p>}
+            {description && <p>{description}</p>}
           </div>
           {toolbar}
           <IconButton title="关闭" onClick={dismiss}>

@@ -130,7 +130,7 @@ export function EditShortcuts({ initial }: { initial?: string[] }) {
             onChange={choose}
             choices={[
               ['all', '全部分类'],
-              ['favorites', '我的收藏'],
+              ['favorites', '已收藏'],
               ...data.categories.map<[string, string]>((c) => [c.id, c.name]),
             ]}
           />

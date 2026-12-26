@@ -120,12 +120,15 @@
     bottom: 17px;
   }
   .tabs {
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 0 8px;
     margin-bottom: 16px;
   }
   .tabs a {
+    flex: 1 0 calc(25% - 8px);
+    text-align: center;
     font-size: 14px;
-    padding: 2px 0 11px;
+    padding: 11px 0;
   }
   .table-title {
     flex-wrap: wrap;
@@ -218,19 +221,6 @@
   .settings-box {
     padding: 17px;
   }
-  .settings-box .form-split {
-    grid-template-columns: 1fr;
-    gap: 13px;
-  }
-  .avatar-options {
-    gap: 7px;
-    margin: 15px 0 18px;
-  }
-  .avatar-options .avatar {
-    width: 30px !important;
-    height: 30px !important;
-    font-size: 14px !important;
-  }
   .setting-item {
     font-size: 13px;
   }
@@ -249,6 +239,8 @@
   }
 }
 @media (max-width: 530px) {
+  .security-actions { width: 100%; }
+  .security-actions .btn { flex: 1; padding-inline: 8px; }
   .collection .select {
     min-width: 0;
   }

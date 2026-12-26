@@ -1,0 +1,35 @@
+.chat-markdown { font-size: 15px; line-height: 1.85; color: var(--text); overflow-wrap: anywhere; min-width: 0; }
+.chat-markdown :is(p, blockquote, pre, ol, ul, dl, hr, .md-code, .md-table) { margin-block: .8em; }
+.chat-markdown :is(h1,h2,h3,h4,h5,h6) { color: var(--heading); line-height: 1.45; font-weight: 650; margin: 1.4em 0 .6em; }
+.chat-markdown h1 { font-size: 1.45em; }
+.chat-markdown h2 { font-size: 1.26em; }
+.chat-markdown h3 { font-size: 1.12em; }
+.chat-markdown :is(h4,h5,h6) { font-size: 1em; }
+.chat-markdown a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.chat-markdown :is(ol,ul) { padding-inline-start: 1.65em; }
+.chat-markdown ul { list-style: disc; }
+.chat-markdown ol { list-style: decimal; }
+.chat-markdown li { margin-block: .25em; }
+.chat-markdown li > :is(ol,ul,p) { margin-block: .25em; }
+.chat-markdown li::marker { color: var(--muted); }
+.chat-markdown .task-list-item { list-style: none; }
+.chat-markdown .task-list-item input { margin-right: .32em; margin-left: -1.45em; accent-color: var(--accent); }
+.chat-markdown blockquote { padding: 2px 0 2px 1em; border-left: 3px solid var(--control); color: var(--muted); }
+.chat-markdown hr { border: 0; border-top: 1px solid var(--stroke); }
+.chat-markdown :not(pre) > code { font-size: .9em; background: var(--hover); border-radius: 5px; padding: .14em .3em; }
+.chat-markdown code { font-family: 'Cascadia Mono', Consolas, monospace; }
+.chat-markdown .md-code { background: #0d1117; border-radius: 13px; border: 1px solid #30363d; color: #e6edf3; overflow: hidden; }
+.md-code > div { display: flex; align-items: center; justify-content: space-between; background: #191f28; padding: 2px 10px 2px 14px; color: #b9c2d1; font-size: 12px; }
+.md-code .ai-action { color: inherit; }
+.md-code .ai-action:hover { background: #2a3341; color: white; }
+.md-code pre { margin: 0; overflow: auto; overscroll-behavior: contain; padding: 14px; font-size: 13px; line-height: 1.65; white-space: pre; }
+.md-code pre code.hljs { padding: 0; overflow: visible; }
+.md-table { overflow-x: auto; border-radius: 10px; border: 1px solid var(--stroke); max-width: 100%; }
+.md-table table { border-spacing: 0; border-collapse: collapse; min-width: 100%; font-size: .92em; }
+.md-table th { background: var(--hover); text-align: start; color: var(--heading); }
+.md-table :is(th,td) { border-bottom: 1px solid var(--stroke); padding: 8px 12px; min-width: 6em; vertical-align: top; }
+.md-table tr:last-child td { border-bottom: 0; }
+.chat-markdown .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 4px; }
+.chat-markdown .katex { font-size: 1.06em; }
+.chat-markdown > :first-child, .chat-markdown blockquote > :first-child { margin-top: 0; }
+.chat-markdown > :last-child, .chat-markdown blockquote > :last-child { margin-bottom: 0; }

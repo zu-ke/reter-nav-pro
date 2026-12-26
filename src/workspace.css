@@ -42,7 +42,7 @@
 .view-switch .icon-btn { width: 32px; height: 32px; border-radius: 6px; color: var(--muted); }
 .view-switch .icon-btn[aria-pressed=true] { color: var(--accent); background: var(--highlight); }
 
-/* The single group of launch icons sits just below the horizon. */
+/* Quick links bridge the header artwork and the directory. */
 .home-page > :is(.shortcuts, .catalog) { width: var(--content); margin-inline: auto; position: relative; }
 .shortcuts { padding: 0 0 32px; }
 .shortcuts .row-head { margin-bottom: 13px; }
@@ -61,7 +61,7 @@
   padding: 22px 10px 19px;
   border-radius: 23px;
   border: 1px solid #ffffff20;
-  background: linear-gradient(110deg, #d5e5ff0f, #a4caff09 42%, #d2e0ff0c), #131b2b61;
+  background: linear-gradient(115deg, #f4f3ff09, #e4e8ff03 42%, #e1dcff09), #101118c9;
   box-shadow: inset 0 1px 0 #ffffff08, 0 14px 34px #0103092e;
   backdrop-filter: blur(26px) saturate(140%);
   animation: page-enter .52s var(--ease);
@@ -111,12 +111,9 @@
 .quick-add { color: #b7c1d3; }
 .quick-card:focus-visible .app-tile { transform: translateY(-4px) scale(1.055); }
 @media (hover: hover) and (pointer: fine) {
-  .quick-card:has(+ .quick-card:hover) .app-tile,
-  .quick-card:hover + .quick-card .app-tile { transform: translateY(-2px) scale(1.04); }
   .quick-card:hover .app-tile { transform: translateY(-5px) scale(1.145); box-shadow: 0 13px 21px #0004, 0 0 26px #a2c6ff29, inset 0 1px 0 #fff7; }
   .quick-add:hover .quick-plus { color: white; border-color: #b5d4ff; background: #dceaff1e; }
 }
-[data-theme='light'] .hero .sky { border-radius: 0 0 30px 30px; }
 [data-theme='light'] .quick-grid {
   background: linear-gradient(#f5f8fff2, #ffffff 92%);
   border-color: #ffffffb3;
@@ -137,7 +134,7 @@
   transition: grid-template-columns .32s var(--ease);
 }
 .home-page > .catalog { padding-top: 4px; }
-.hero + .catalog { margin-top: calc(var(--sky-height) * .195 + 20px); }
+.hero + .catalog { margin-top: calc(var(--sky-extension) + 14px); }
 .catalog-content { min-width: 0; }
 .catalog-content .home-section + .home-section { margin-top: 34px; }
 .category-rail {

@@ -101,12 +101,6 @@ export function openDatabase(file) {
       seedShortcuts(db, 'owner')
       const fav = db.prepare('INSERT INTO favorites VALUES (?,?,?)')
       defaultFavorites.forEach((id, i) => fav.run('owner', id, now - i))
-      db.prepare('INSERT INTO notices VALUES (?,?,?,?)').run(
-        'welcome',
-        '欢迎使用星舟导航',
-        '按 Ctrl + K 快速搜索，点击星标收藏网址。你也可以在「快捷访问」中添加常用应用，拖动调整顺序。',
-        now,
-      )
       db.prepare('INSERT INTO audit (actor,action,detail,created) VALUES (?,?,?,?)').run(
         '系统',
         '初始化工作空间',
@@ -165,12 +159,15 @@ export function state(db, userId) {
       .all(userId)
       .map((row) => row.link),
     visits: db.prepare('SELECT link,lastAt,count FROM visits WHERE user=? ORDER BY lastAt DESC').all(userId),
+    // Hide only the original onboarding notice. Keep custom notices and read receipts intact.
     notices: db
       .prepare(
         `SELECT n.*,r.user IS NOT NULL AS seen FROM notices n
-      LEFT JOIN reads r ON r.notice=n.id AND r.user=? ORDER BY n.created DESC`,
+      LEFT JOIN reads r ON r.notice=n.id AND r.user=?
+      WHERE NOT (n.id='welcome' AND n.title='欢迎使用星舟导航' AND n.body=?)
+      ORDER BY n.created DESC`,
       )
-      .all(userId),
+      .all(userId, '按 Ctrl + K 快速搜索，点击星标收藏网址。你也可以在「快捷访问」中添加常用应用，拖动调整顺序。'),
   }
   if (profile.role === 'admin') {
     data.configRevisions = { brand: configRevision(db, 'brand'), ai: configRevision(db, 'ai') }

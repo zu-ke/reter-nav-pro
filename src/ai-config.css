@@ -1,0 +1,35 @@
+.ai-service { min-width: 0; }
+.ai-service-title, .ai-service-title span, .ai-picker-head, .ai-support, .ai-filter, .ai-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ai-service-title { flex-wrap: wrap; justify-content: space-between; }
+.ai-service-title span { color: var(--success); font-size: 12px; gap: 4px; }
+.ai-service .field, .ai-picker, .ai-filter input { min-width: 0; }
+.ai-picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.ai-picker-head { flex-wrap: wrap; font-size: 13px; font-weight: 500; }
+.ai-picker-head span { color: var(--muted); font-size: 12px; font-weight: 400; }
+.ai-picker-head button { margin-left: auto; min-height: 32px; }
+.ai-filter, .ai-select { border: 1px solid var(--control); border-radius: 10px; background: var(--panel); color: var(--text); min-width: 0; }
+.ai-filter { padding-inline: 12px; color: var(--muted); }
+.ai-filter input, .ai-select select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  color: var(--text);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+}
+.ai-filter input:focus, .ai-select select:focus { outline: none; }
+.ai-filter:focus-within, .ai-select:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--highlight); }
+.ai-select { position: relative; }
+.ai-select select { appearance: none; padding: 0 34px 0 12px; text-overflow: ellipsis; cursor: pointer; }
+.ai-select select:disabled { opacity: .68; cursor: default; }
+.ai-select option { background: var(--panel); }
+.ai-select svg { position: absolute; pointer-events: none; right: 12px; color: var(--muted); }
+.ai-support { flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.ai-support strong { font-weight: 500; }
+.ai-support span { padding: 3px 8px; border-radius: 6px; background: var(--hover); }

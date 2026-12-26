@@ -16,6 +16,8 @@ import './responsive.css'
 
 function route() {
   const hash = location.hash.replace(/^#\/?/, '')
+  if (hash === 'settings' || hash.startsWith('settings/')) return 'manage/preferences'
+  if (hash === 'manage') return 'manage/links'
   return hash || 'home'
 }
 
@@ -44,7 +46,7 @@ function SignIn({ onSuccess, setup = false }: { onSuccess: (data: Data) => void;
   }
   return (
     <main className="auth-page">
-      <NightSky controls={false} />
+      <NightSky scene="horizon" />
       <form className="auth-card" onSubmit={submit}>
         <Brand />
         <h1>{setup ? '设置管理员密码' : '管理员登录'}</h1>
@@ -201,9 +203,6 @@ function App() {
       if ((e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) || (!typing && e.key === '/')) {
         e.preventDefault()
         search()
-      } else if (!typing && e.key === '?' && !e.ctrlKey && !e.metaKey) {
-        e.preventDefault()
-        open({ kind: 'help' })
       }
     }
     window.addEventListener('keydown', onKey)
@@ -250,13 +249,16 @@ function App() {
         <Brand />
         {error ? (
           <>
-            <p>{error}</p>
+            <p role="alert">{error}</p>
             <button className="btn primary" onClick={reload}>
               重新连接
             </button>
           </>
         ) : (
-          <LoaderCircle className="spin" />
+          <>
+            <LoaderCircle aria-hidden="true" className="spin" />
+            <span role="status" className="sr-only">正在加载导航</span>
+          </>
         )}
       </main>
     )

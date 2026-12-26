@@ -2,14 +2,16 @@ import { createServer } from 'node:http'
 import { mkdirSync, existsSync, statSync, createReadStream } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { extname, join, relative, resolve, isAbsolute } from 'node:path'
-import { currentUser, handleApi, RequestError, imageData, brandLimits } from './api.mjs'
+import { currentUser, handleApi, RequestError, imageData, brandLimits, checkAIRevision, chatOptions } from './api.mjs'
 import { aiConfig, aiStatus, streamChat } from './ai.mjs'
-import { openDatabase } from './database.mjs'
+import { discoverModels } from './discovery.mjs'
+import { maxChatBytes } from './providers.mjs'
+import { openDatabase, configRevision } from './database.mjs'
+import { createOriginPolicy } from './origin.mjs'
 import { seal, unseal } from './secrets.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = join(root, 'dist')
-const allowedPublicHost = (process.env.STARSHIP_ALLOWED_HOST || '').trim().toLowerCase()
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -27,6 +29,7 @@ const json = (res, code, result) => {
 }
 async function readJson(req, maxBytes = 2_000_000) {
   if (req.method === 'GET') return {}
+  if (Number(req.headers['content-length']) > maxBytes) throw new RequestError('请求体过大，请减少内容或压缩图片', 413)
   if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))
     throw new RequestError('请求格式不正确', 415)
   let length = 0
@@ -74,7 +77,9 @@ function staticResponse(req, res, path, dist) {
 export async function makeServer({
   file = ':memory:', dev = false, staticDir = dist,
   legacyEnv = file === ':memory:' ? {} : process.env, fetcher = fetch,
+  allowedHosts = process.env.STARSHIP_ALLOWED_HOST || '',
 } = {}) {
+  const checkOrigin = createOriginPolicy(allowedHosts)
   const db = openDatabase(file)
   if (!db.prepare("SELECT 1 FROM app_config WHERE key='ai'").get()) {
     const legacy = aiConfig(legacyEnv)
@@ -90,22 +95,17 @@ export async function makeServer({
       return {}
     }
   }
+  const discoveries = new Map()
   let vite
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Referrer-Policy', 'no-referrer')
     try {
-      const requestHost = String(req.headers.host || '').toLowerCase()
-      const localHost = /^(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(requestHost)
-      const publicHost = allowedPublicHost && requestHost === allowedPublicHost
-      if (!localHost && !publicHost)
-        throw new RequestError('仅允许本机访问', 403)
+      const secure = checkOrigin(req)
       const path = new URL(req.url, 'http://127.0.0.1').pathname
       if (path === '/api/health')
         return json(res, 200, { ok: db.prepare('SELECT 1 AS ok').get().ok === 1, service: 'starship' })
-      if (path.startsWith('/api/') && req.headers.origin && req.headers.origin !== `http://${req.headers.host}`)
-        throw new RequestError('请从本站进行操作', 403)
       if (req.method === 'GET' && (path === '/api/brand/logo' || path === '/api/brand/favicon')) {
         const key = path.split('/').at(-1)
         const row = db.prepare('SELECT value FROM app_config WHERE key=?').get(`brand:${key}`)
@@ -117,17 +117,50 @@ export async function makeServer({
         })
         return res.end(bytes)
       }
-      if (path === '/api/ai/status' && req.method === 'GET') {
-        if (!currentUser(db, req)) throw new RequestError('请先登录', 401)
-        return json(res, 200, aiStatus(storedAiConfig()))
-      }
-      if (path === '/api/ai/chat' && req.method === 'POST') {
-        if (!currentUser(db, req)) throw new RequestError('请先登录', 401)
-        return await streamChat(req, res, await readJson(req, 6 * 1024 * 1024), storedAiConfig(), fetcher)
+      if (path.startsWith('/api/ai/')) {
+        const user = currentUser(db, req)
+        if (!user) throw new RequestError('请先登录', 401)
+        if (user.role !== 'admin') throw new RequestError('仅限管理员操作', 403)
+        if (path === '/api/ai/status' && req.method === 'GET') {
+          const config = storedAiConfig()
+          const details = new URL(req.url, 'http://localhost').searchParams.get('details') === '1'
+          const status = aiStatus(config, details)
+          if (details && status.ready) Object.assign(status, chatOptions(db, config), { revision: configRevision(db, 'ai') })
+          return json(res, 200, status)
+        }
+        if (path === '/api/ai/models' && req.method === 'POST') {
+          const input = await readJson(req, 4096)
+          if (input.revision !== undefined) checkAIRevision(db, input.revision)
+          const recent = (discoveries.get(user.id) || []).filter(t => Date.now() - t < 60000)
+          if (recent.length >= 30) throw new RequestError('加载模型过于频繁，请稍后重试', 429)
+          discoveries.set(user.id, [...recent, Date.now()])
+          const cancel = new AbortController()
+          res.once('close', () => cancel.abort())
+          const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(20000)])
+          const models = await discoverModels(input, storedAiConfig(), fetcher, signal)
+          if (input.revision !== undefined) checkAIRevision(db, input.revision)
+          return json(res, 200, models)
+        }
+        if (path === '/api/ai/options' && req.method === 'PUT') {
+          const input = await readJson(req, 4096)
+          const config = storedAiConfig()
+          if (!aiStatus(config).ready) throw new RequestError('请先配置 AI 服务', 409)
+          return json(res, 200, chatOptions(db, config, input))
+        }
+        if (path === '/api/ai/chat' && req.method === 'POST') {
+          const config = storedAiConfig()
+          const revision = configRevision(db, 'ai')
+          const limit = aiStatus(config, true).capabilities?.maxBytes ?? maxChatBytes
+          const input = await readJson(req, Math.min(maxChatBytes, limit))
+          checkAIRevision(db, input.revision ?? revision)
+          if (!currentUser(db, req)) throw new RequestError('请重新登录', 401)
+          if (input.options === undefined && aiStatus(config).ready) input.options = chatOptions(db, config).options
+          return await streamChat(req, res, input, config, fetcher)
+        }
       }
       if (path.startsWith('/api/')) {
         const body = await readJson(req)
-        json(res, 200, handleApi(db, req, res, path, body))
+        json(res, 200, handleApi(db, req, res, path, body, secure))
       } else if (vite) {
         vite.middlewares(req, res, () => json(res, 404, { error: '找不到页面' }))
       } else {

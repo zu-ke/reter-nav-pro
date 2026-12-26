@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, scryptSync, createHash, timingSafeEqual } from
 import { state, transaction, audit, seedShortcuts, brand, configRevision } from './database.mjs'
 import { siteLogos } from './catalog.mjs'
 import { seal, unseal } from './secrets.mjs'
+import { capabilities, defaults, validOptions, modelInfo, serviceFamily } from './providers.mjs'
 
 export class RequestError extends Error {
   constructor(message, status = 400) {
@@ -56,11 +57,34 @@ export function aiBaseUrl(value) {
   try { url = new URL(raw) } catch { throw new RequestError('请输入有效的 AI 服务地址') }
   check(/^https:\/\//i.test(raw) && url.protocol === 'https:' && !url.port && !url.username && !url.password &&
     !/[?#\\\s]/.test(raw), '请填写 HTTPS 标准端口的服务地址，不含账号、查询参数或片段')
-  check(!/\/chat\/completions\/*$/i.test(url.pathname), '请填写基础地址，去掉末尾的 /chat/completions')
+  check(!/\/(?:chat\/completions|responses|messages|models)\/*$/i.test(url.pathname), '请填写基础 URL，去掉末尾的具体接口名')
   return url.href.replace(/\/+$/, '')
 }
 
 export const brandLimits = { logo: 256 * 1024, favicon: 128 * 1024 }
+
+export function checkAIRevision(db, revision) {
+  check(revision === configRevision(db, 'ai'), 'AI 服务配置已变更，请刷新后再操作', 409)
+}
+
+// Keep choices per endpoint + model. Conversations, attachments and tokens
+// never belong in the settings record.
+export function chatOptions(db, config, input) {
+  const caps = capabilities(config)
+  const key = 'chat:' + createHash('sha256').update(JSON.stringify([config.baseUrl, config.model])).digest('hex')
+  const saved = JSON.parse(db.prepare('SELECT value FROM app_config WHERE key=?').get(key)?.value || '{}')
+  if (!input) return {
+    options: validOptions(saved.options, caps) ? saved.options : defaults,
+    version: saved.version || 'initial',
+  }
+  checkAIRevision(db, input.revision)
+  check(input.version === (saved.version || 'initial'), '对话偏好已在其他页面更新，请重新载入', 409)
+  check(validOptions(input.options, caps), '此模型不支持所选对话选项')
+  const next = { version: randomUUID(), options: input.options }
+  db.prepare('INSERT INTO app_config (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value')
+    .run(key, JSON.stringify(next))
+  return next
+}
 
 // Check and advance inside the same transaction as the write. Legacy clients may omit revision.
 function advanceConfig(db, key, revision) {
@@ -116,13 +140,11 @@ function sessionToken(req) {
   return req.headers.cookie?.match(/(?:^|;\s*)starship_session=([a-f0-9]+)/)?.[1] || ''
 }
 const sevenDays = 7 * 24 * 3600
-const cookie = (token, maxAge) =>
-  `starship_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`
-function startSession(db, res, id) {
+function startSession(db, setCookie, id) {
   const token = randomBytes(32).toString('hex')
   db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now())
   db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(tokenDigest(token), id, Date.now() + sevenDays * 1000)
-  res.setHeader('Set-Cookie', cookie(token, sevenDays))
+  setCookie(token, sevenDays)
 }
 export function normalizeUrl(value) {
   let url = text(value, '网址', 2048)
@@ -230,7 +252,7 @@ function importLinks(db, user, rows) {
   return summary
 }
 
-function mutate(db, user, res, method, resource, id, data) {
+function mutate(db, user, setCookie, method, resource, id, data) {
   const uid = user.id
   const admin = () => check(user.role === 'admin', '仅管理员可以执行此操作', 403)
   const linkById = (key) => {
@@ -406,7 +428,7 @@ function mutate(db, user, res, method, resource, id, data) {
         passwordHash(data.password),
         uid,
       )
-      startSession(db, res, uid)
+      startSession(db, setCookie, uid)
       audit(db, user, '启用账号登录', account)
       break
     }
@@ -463,11 +485,17 @@ function mutate(db, user, res, method, resource, id, data) {
       }
       const apiKey = clear ? '' : replacement || previous.apiKey || ''
       check(!apiKey || /^[\x21-\x7e]+$/.test(apiKey), '密钥包含无效字符')
-      const vision = data.vision === undefined
+      const sameModel = baseUrl === previous.baseUrl && model === previous.model
+      const info = modelInfo(data.modelInfo ?? (sameModel ? previous.modelInfo : null))
+      const protocol = option(data.protocol || (sameModel ? previous.protocol : undefined) ||
+        (serviceFamily(new URL(baseUrl).hostname) === 'compatible' && sameModel ? 'chat' : capabilities({ baseUrl, model, modelInfo: info }).protocol),
+        ['responses', 'chat', 'messages', 'gemini', 'dashscope'])
+      const legacyVision = data.vision === undefined
         ? previous.vision === true && baseUrl === previous.baseUrl && model === previous.model
         : bool(data.vision)
+      const vision = capabilities({ baseUrl, model, modelInfo: info, vision: legacyVision }).maxImages !== 0
       db.prepare("INSERT INTO app_config (key,value) VALUES ('ai',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
-        .run(seal(JSON.stringify({ baseUrl, model, apiKey, vision }), db.secretKey))
+        .run(seal(JSON.stringify({ baseUrl, model, apiKey, protocol, vision, modelInfo: info }), db.secretKey))
       audit(db, user, '更新 AI 服务配置', `${model} @ ${new URL(baseUrl).host} · ${vision ? '图文' : '文字'}`)
       break
     }
@@ -475,7 +503,7 @@ function mutate(db, user, res, method, resource, id, data) {
       check(matches(data.current, user.password), '当前密码不正确')
       db.prepare('UPDATE users SET password=? WHERE id=?').run(passwordHash(data.password), uid)
       db.prepare('DELETE FROM sessions WHERE user=?').run(uid)
-      startSession(db, res, uid)
+      startSession(db, setCookie, uid)
       break
     default:
       throw new RequestError('找不到这个操作', 404)
@@ -495,7 +523,9 @@ export function currentUser(db, req) {
         .get(token, Date.now())
     : null
 }
-export function handleApi(db, req, res, path, body) {
+export function handleApi(db, req, res, path, body, secure = false) {
+  const setCookie = (token, maxAge) => res.setHeader('Set-Cookie',
+    `starship_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure ? '; Secure' : ''}`)
   const match = /^\/api\/([a-z-]+)(?:\/([a-z0-9-]+))?$/.exec(path)
   check(match, '接口不存在', 404)
   const [, resource, id = ''] = match
@@ -509,7 +539,7 @@ export function handleApi(db, req, res, path, body) {
     check(owner && !owner.password, '管理员密码已经设置，请登录', 409)
     const password = passwordHash(body.password)
     db.prepare("UPDATE users SET username='admin',password=? WHERE id='owner'").run(password)
-    startSession(db, res, owner.id)
+    startSession(db, setCookie, owner.id)
     audit(db, { ...owner, name: '管理员' }, '设置管理员密码', '首次初始化')
     return state(db, owner.id)
   }
@@ -525,17 +555,17 @@ export function handleApi(db, req, res, path, body) {
       throw new RequestError('账号或密码不正确，或账号已停用', 401)
     }
     attempts.delete(ip)
-    startSession(db, res, member.id)
+    startSession(db, setCookie, member.id)
     return state(db, member.id)
   }
   if (resource === 'session' && req.method === 'DELETE') {
     const rawToken = sessionToken(req)
     if (rawToken) db.prepare('DELETE FROM sessions WHERE token=?').run(tokenDigest(rawToken))
-    res.setHeader('Set-Cookie', cookie('', 0))
+    setCookie('', 0)
     return { signedOut: true }
   }
   check(user, '请先登录', 401)
   if (resource === 'state' && req.method === 'GET') return state(db, user.id)
-  const message = transaction(db, () => mutate(db, user, res, req.method, resource, id, body))
+  const message = transaction(db, () => mutate(db, user, setCookie, req.method, resource, id, body))
   return { ...state(db, user.id), message }
 }

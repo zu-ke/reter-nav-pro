@@ -6,12 +6,11 @@ import {
   CheckCheck,
   FileJson,
   Globe,
-  KeyRound,
   LockKeyhole,
   Plus,
   Upload,
 } from 'lucide-react'
-import { useApp, type Category, type DialogState, keyHint, formatTime } from './model'
+import { useApp, type Category, type DialogState, formatTime } from './model'
 import { Actions, categoryIcons, Empty, Modal, Select, SiteIcon } from './ui'
 import { SearchDialog } from './Search'
 import { Assistant } from './Assistant'
@@ -517,38 +516,6 @@ function ImportLinks() {
   )
 }
 
-function Help() {
-  return (
-    <Modal title="使用帮助" description="星舟导航 · 企业工作台">
-      <div className="modal-body help-body">
-        <h3>键盘快捷键</h3>
-        {[
-          [keyHint, '搜索应用或网址'],
-          ['↑ / ↓', '选择搜索结果'],
-          ['Enter', '打开选中项或查看全部结果'],
-          ['Esc', '关闭当前窗口'],
-          ['?', '查看帮助'],
-        ].map(([key, text]) => (
-          <div className="shortcut-key" key={key}>
-            {text}
-            <kbd>{key}</kbd>
-          </div>
-        ))}
-        <h3>整理自己的工作台</h3>
-        <p>
-          点击星标收藏网址。打开应用旁的「···」可将它加入快捷访问，也可以点击快捷访问右侧的「编辑」来拖动排序。
-        </p>
-        <h3>
-          <KeyRound size={16} />
-          访问与隐私
-        </h3>
-        <p>
-          公共网址对工作空间的所有成员可见。个人网址、收藏和访问记录按账号独立保存。打开外部网站可能需要单独登录。
-        </p>
-      </div>
-    </Modal>
-  )
-}
 export function Dialogs({ dialog }: { dialog: DialogState }) {
   switch (dialog.kind) {
     case 'link':
@@ -565,8 +532,6 @@ export function Dialogs({ dialog }: { dialog: DialogState }) {
       return <Assistant />
     case 'shortcuts':
       return <EditShortcuts initial={dialog.ids} />
-    case 'help':
-      return <Help />
     case 'publish':
       return <Publish />
     case 'notices':

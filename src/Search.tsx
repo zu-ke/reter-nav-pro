@@ -204,7 +204,7 @@ function Finder({ modal = false }: { modal?: boolean }) {
         {visible && (
           <div className="suggestions">
             <div className="suggestion-label" aria-live="polite">
-              {term ? `找到 ${hits.length} 个相关应用` : data.visits.length ? '最近访问与快捷应用' : '快捷应用'}
+              {term ? `找到 ${hits.length} 个相关应用` : '常用应用'}
             </div>
             <div role="listbox" ref={list} id={listId} aria-label="搜索建议">
               {rows.map((site, index) => (
@@ -231,11 +231,11 @@ function Finder({ modal = false }: { modal?: boolean }) {
               </p>}
             </div>
             <div className="search-footer">
-              {term && hits.length > 0 ? (
+              {term && hits.length > 0 && (
                 <button type="button" className="results-link" onMouseMove={() => setActive(-1)} onClick={results}>
                   查看全部搜索结果 <ArrowRight size={15} />
                 </button>
-              ) : <span className="key-guide"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>↵</kbd> 打开</span>}
+              )}
               {!modal && <button className="exit-finder" onClick={finish}><kbd>Esc</kbd> 关闭</button>}
             </div>
           </div>
@@ -254,7 +254,6 @@ export function SearchDialog() {
 }
 
 function Greeting() {
-  const {data} = useApp()
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     let timer: number
@@ -278,16 +277,22 @@ function Greeting() {
   return (
     <>
       <time className="local-time" dateTime={now.toISOString()}>{day}<span aria-hidden="true"/>{time}</time>
-      <h1 title={`${greeting}，${data.profile.name}`}>{greeting}，{data.profile.name}</h1>
+      <h1>{greeting}</h1>
     </>
   )
 }
 export function Hero() {
+  const orbitAnchor = useRef<HTMLDivElement>(null)
   return (
     <section className="hero">
-      <NightSky />
-      <Greeting />
-      <Finder />
+      <NightSky anchor={orbitAnchor} />
+      <div className="hero-layout">
+        <div className="orbit-anchor" ref={orbitAnchor} aria-hidden="true" />
+        <div className="hero-content">
+          <Greeting />
+          <Finder />
+        </div>
+      </div>
     </section>
   )
 }
